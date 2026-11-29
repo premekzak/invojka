@@ -16,21 +16,28 @@ const ADVANTAGES = [
   tr('Funguje i bez internetu.', 'Works without the internet too.'),
 ]
 
-export function Headline() {
+/** The advantage on show now; they take turns. With reduced motion the first one stays. */
+export function useAdvantage() {
   const [i, setI] = useState(0)
   useEffect(() => {
-    // With reduced motion the first advantage stays.
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const timer = setInterval(() => { if (!document.hidden) setI((n) => (n + 1) % ADVANTAGES.length) }, 3400)
     return () => clearInterval(timer)
   }, [])
+  return { i, text: ADVANTAGES[i], first: ADVANTAGES[0] }
+}
+
+export const HEADLINE = tr('Fakturujte zdarma.', 'Invoicing for free.')
+
+export function Headline() {
+  const { i, text, first } = useAdvantage()
   return (
     <h1 className="font-display text-4xl leading-[1.1] font-semibold lg:pt-4">
-      {tr('Fakturujte zdarma.', 'Invoicing for free.')}
+      {HEADLINE}
       {/* Screen readers get one advantage; the captions say the rest. */}
-      <span className="sr-only"> {ADVANTAGES[0]}</span>
+      <span className="sr-only"> {first}</span>
       {/* Room for two lines is kept, so the captions under it don't jump. */}
-      <span aria-hidden="true" className="block min-h-[2.2em]"><span key={i} className="hero-swap">{cz(ADVANTAGES[i])}</span></span>
+      <span aria-hidden="true" className="block min-h-[2.2em]"><span key={i} className="hero-swap">{cz(text)}</span></span>
     </h1>
   )
 }

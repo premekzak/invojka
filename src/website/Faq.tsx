@@ -1,6 +1,6 @@
 import { Plus } from 'lucide-react'
 import { track } from './analytics'
-import { tr } from './locale'
+import { COMPARE, tr } from './locale'
 import { cz } from './text'
 
 /* The questions a visitor asks before downloading. The first three come from the website mockup of October 2026; the
@@ -9,8 +9,9 @@ import { cz } from './text'
    subscriptions), the question about the project ending and the one about measuring this website ("že se něco měří
    na webu je normální a s aplikací to nesouvisí"); don't bring them back. Every answer must stay true to what the app does today: when a feature
    changes (updates, browsers, the export), change its answer. No promise of legal correctness: the user answers for
-   what they write on an invoice. */
-const QUESTIONS: { q: string; a: string }[] = [
+   what they write on an invoice. Never "the invoices are sent nowhere": invoices are made to be sent to somebody (the
+   owner, 2026-11-29); say where they are kept and that Invojka has no server. */
+const QUESTIONS: { q: string; a: string; /** A link after the answer. */ more?: { text: string; href: string } }[] = [
   {
     q: tr('Proč je to zdarma?', "Why is it free?"),
     // The owner's own reason, in the first person (2026-11-27).
@@ -18,7 +19,13 @@ const QUESTIONS: { q: string; a: string }[] = [
   },
   {
     q: tr('Kdo vidí moje faktury?', "Who can see my invoices?"),
-    a: tr('Jen vy. Faktury a odběratelé se ukládají do složky ve vašem počítači a nikam se neposílají. Na internet jde Invojka jen pro kurzy měn (pošle měnu a datum) a do registru ARES, když v něm sami hledáte firmu podle názvu nebo IČ.', "Only you. Invoices and customers are saved to a folder on your computer and are sent nowhere. Invojka goes online only for exchange rates (it sends a currency and a date) and to the Czech business register ARES, when you yourself look a company up there by its name or ID number."),
+    a: tr('Jen vy. Faktury a odběratelé se ukládají jen do složky ve vašem počítači; Invojka nemá žádný server, kam by je odesílala. Na internet jde Invojka jen pro kurzy měn (pošle měnu a datum) a do registru ARES, když v něm sami hledáte firmu podle názvu nebo IČ.', "Only you. Invoices and customers are saved only to a folder on your computer; Invojka has no server to send them to. Invojka goes online only for exchange rates (it sends a currency and a date) and to the Czech business register ARES, when you yourself look a company up there by its name or ID number."),
+  },
+  {
+    // Short and even-handed, as the comparison page itself (docs/website.md#the-comparison): keep it true to that table.
+    q: tr('Čím se Invojka liší od Fakturoidu a iDokladu?', "How does Invojka differ from Fakturoid and iDoklad?"),
+    a: tr('Invojka je celá zdarma, bez účtu a faktury máte u sebe jako soubory. Fakturoid a iDoklad jsou služby v cloudu, zdarma jen do pěti odběratelů, zato fungují i v telefonu a umí víc věcí samy, třeba párovat platby z banky a posílat upomínky.', "Invojka is free as a whole, needs no account, and you keep your invoices as files. Fakturoid and iDoklad are cloud services, free only up to five customers, but they also work on a phone and do more by themselves, such as matching bank payments and sending reminders."),
+    more: { text: tr('Podrobné srovnání parametr po parametru', 'The full comparison, parameter by parameter'), href: COMPARE },
   },
   {
     q: tr('Co když se mi rozbije počítač?', "What if my computer breaks?"),
@@ -48,18 +55,21 @@ const QUESTIONS: { q: string; a: string }[] = [
   },
 ]
 
-export function Faq() {
+/** `headingClass`: the second design of the page sets its headings larger (variant.ts). */
+export function Faq({ headingClass = 'mb-6 text-3xl leading-tight' }: { headingClass?: string }) {
   return (
     <div className="mx-auto max-w-3xl">
-      <h2 className="mb-6 font-display text-3xl leading-tight font-semibold">{tr('Časté otázky', 'Questions')}</h2>
+      <h2 className={`font-display font-semibold ${headingClass}`}>{tr('Časté otázky', 'Questions')}</h2>
       <div className="border-t border-line-strong/30">
-        {QUESTIONS.map(({ q, a }) => (
+        {QUESTIONS.map(({ q, a, more }) => (
           <details key={q} className="group border-b border-line-strong/30" onToggle={(e) => { if (e.currentTarget.open) track({ event: 'faq_open', question: q }) }}>
             <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-lg py-4 text-lg font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link [&::-webkit-details-marker]:hidden">
               {cz(q)}
               <Plus aria-hidden="true" className="size-5 shrink-0 text-link transition-transform group-open:rotate-45" />
             </summary>
-            <p className="max-w-prose pb-5 text-base text-fg-muted">{cz(a)}</p>
+            <p className="max-w-prose pb-5 text-base text-fg-muted">
+              {cz(a)}{more && <> <a href={more.href} className="rounded text-link underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link">{cz(more.text)}</a></>}
+            </p>
           </details>
         ))}
       </div>

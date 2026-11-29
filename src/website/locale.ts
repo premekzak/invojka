@@ -15,6 +15,9 @@ export const app = LANG === 'en' ? en : cs
 /** One of the website's own sentences in the page's language. */
 export const tr = (czech: string, english: string) => (LANG === 'en' ? english : czech)
 
+/** Where the comparison page is from the home page of each language (website/srovnani, website/en/comparison). */
+export const COMPARE = LANG === 'en' ? 'comparison/' : 'srovnani/'
+
 /** Money as the app prints it in this language; `minor` is in haléře. */
 export const money = (minor: number, whole = false) => formatMoney(minor, 'CZK', LANG, whole)
 

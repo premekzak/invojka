@@ -223,5 +223,6 @@ export function anonymize(data: DemoData, seed = 20260930): DemoData {
     emailTemplates: undefined,
   }
 
-  return { settings, customers, invoices }
+  // Issued documents carry the supplier they were issued by: that is the owner too.
+  return { settings, customers, invoices: invoices.map((i) => (i.supplierSnapshot ? { ...i, supplierSnapshot: settings.supplier } : i)) }
 }

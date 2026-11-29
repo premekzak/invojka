@@ -1,5 +1,5 @@
 import { today } from './id'
-import { Invoice } from './schema'
+import { Invoice, type Supplier } from './schema'
 
 /**
  * Issued documents can't change by accident (the owner, 2026-10-28). The store runs every saved invoice through
@@ -7,9 +7,12 @@ import { Invoice } from './schema'
  * such a save is recorded in `amended`. Issuing stores a fingerprint of these fields, so a change made outside Invojka
  * (by hand or by another program in `invoices.json`) shows up as `tampered`. It's evidence, not protection: the files
  * are the user's own, and anyone can edit them.
+ *
+ * `supplierSnapshot` joined the list on 2026-11-29. A missing field leaves the fingerprint as it was, so documents
+ * fingerprinted before that still match.
  */
 export const LOCKED_FIELDS = [
-  'kind', 'number', 'variableSymbol', 'orderNumber', 'customerId', 'customerSnapshot', 'issueDate', 'dueDate',
+  'kind', 'number', 'variableSymbol', 'orderNumber', 'customerId', 'customerSnapshot', 'supplierSnapshot', 'issueDate', 'dueDate',
   'taxableSupplyDate', 'currency', 'language', 'paymentMethod', 'vatMode', 'reverseCharge', 'lines',
   'correctsId', 'correctsNumber', 'correctionReason', 'advanceId', 'advanceNumber', 'advanceAmount', 'advanceTaxDocNumber', 'advanceVat',
 ] as const satisfies readonly (keyof Invoice)[]
@@ -57,22 +60,38 @@ export function lockedChanges(before: Invoice, after: Invoice): string[] {
 /** An issued document whose locked fields no longer match the fingerprint taken when it was issued. */
 export const tampered = (inv: Invoice): boolean => inv.status !== 'draft' && !!inv.fingerprint && inv.fingerprint !== fingerprint(inv)
 
-/** An issued document without a fingerprint gets one (data from before fingerprints, and imported history). */
-export const sealed = (inv: Invoice): Invoice => (inv.status === 'draft' || inv.fingerprint ? inv : { ...inv, fingerprint: fingerprint(inv) })
+/**
+ * An issued document without a fingerprint gets one (data from before fingerprints, and imported history). With
+ * `supplier`, one from before supplier snapshots gets today's supplier: who really issued it then isn't recorded, and
+ * today's details are what its PDF showed until now. A document changed outside Invojka stays marked as changed.
+ */
+export function sealed(inv: Invoice, supplier?: Supplier): Invoice {
+  if (inv.status === 'draft') return inv
+  let out = inv
+  if (supplier && !inv.supplierSnapshot) {
+    out = { ...inv, supplierSnapshot: supplier }
+    if (inv.fingerprint && !tampered(inv)) out.fingerprint = fingerprint(out)
+  }
+  return out.fingerprint ? out : { ...out, fingerprint: fingerprint(out) }
+}
 
 /**
  * The invoice as it may be saved over `before` (undefined for a new one), or a `LockedError`. A draft changes freely;
  * issuing takes the fingerprint; an issued document keeps its locked fields unless `unlocked`, and then the new values
  * get a new fingerprint and today goes into `amended` (also when an unlocked save accepts a change made outside Invojka). The fingerprint and `amended` always come from `before`,
- * never from the caller, so a save can't hide an earlier change.
+ * never from the caller, so a save can't hide an earlier change. Issuing also takes `supplier` (the one in Settings
+ * now) as the document's `supplierSnapshot`; a draft has none.
  */
-export function checkedChange(before: Invoice | undefined, after: Invoice, opts: { unlocked?: boolean; on?: string } = {}): Invoice {
+export function checkedChange(before: Invoice | undefined, after: Invoice, opts: { unlocked?: boolean; on?: string; supplier?: Supplier } = {}): Invoice {
   const wasIssued = !!before && before.status !== 'draft'
   if (after.status === 'draft') {
     if (wasIssued) throw new LockedError(`${before.number} is issued; it can't go back to a draft.`)
-    return { ...after, fingerprint: undefined, amended: [] }
+    return { ...after, fingerprint: undefined, amended: [], supplierSnapshot: undefined, pdfPending: undefined }
   }
-  if (!wasIssued) return { ...after, fingerprint: fingerprint(after), amended: [] }
+  if (!wasIssued) {
+    const issued = { ...after, supplierSnapshot: opts.supplier ?? after.supplierSnapshot }
+    return { ...issued, fingerprint: fingerprint(issued), amended: [] }
+  }
   const changed = lockedChanges(before, after)
   // An unlocked save of a document changed outside Invojka accepts that change, even when the save itself changes nothing.
   if (!changed.length && !(opts.unlocked && tampered(before))) return { ...after, fingerprint: before.fingerprint ?? fingerprint(after), amended: before.amended }

@@ -1,6 +1,6 @@
 import { differenceInCalendarDays, parseISO } from 'date-fns'
 import { formatDocDate, type InvoiceLang } from './language'
-import { amountDue } from './invoice'
+import { amountDue, supplierOf } from './invoice'
 import { formatMoney } from './money'
 import type { Invoice, Settings } from './schema'
 
@@ -85,7 +85,9 @@ const HOW_TO_PAY: Record<InvoiceLang, (account: string, vs: string) => string> =
 
 /** The values for the placeholders, written the way the invoice's language writes them. */
 export function placeholderValues(inv: Invoice, settings: Settings, on: string): Record<Placeholder, string> {
-  const bank = settings.supplier.bank
+  // An issued invoice is paid to the account it prints, also after the account in Settings changed.
+  const supplier = supplierOf(inv, settings)
+  const bank = supplier.bank
   const account = bank.account ? `${bank.account}/${bank.bankCode}` : bank.iban
   const howToPay = inv.paymentMethod !== 'bank' || !account ? '' : HOW_TO_PAY[inv.language](account, inv.variableSymbol)
   return {
@@ -98,7 +100,7 @@ export function placeholderValues(inv: Invoice, settings: Settings, on: string):
     vs: inv.variableSymbol,
     ucet: account,
     odberatel: inv.customerSnapshot.name,
-    dodavatel: settings.supplier.name,
+    dodavatel: supplier.name,
   }
 }
 

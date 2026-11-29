@@ -83,5 +83,12 @@ describe('locking issued documents', () => {
     expect(sealed(old).fingerprint).toBe(fingerprint(old))
     const d = draft()
     expect(sealed(d)).toBe(d)
+    expect(sealed(d, settings.supplier)).toBe(d)
+    // One from before supplier snapshots gets the supplier, and its fingerprint follows; a tampered one stays tampered.
+    const before = sealed(old)
+    const now = sealed(before, settings.supplier)
+    expect(now.supplierSnapshot).toEqual(settings.supplier)
+    expect(tampered(now)).toBe(false)
+    expect(tampered(sealed({ ...before, number: '99' }, settings.supplier))).toBe(true)
   })
 })

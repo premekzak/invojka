@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { EmailKind } from '@/domain/email'
 import { today } from '@/domain/id'
-import { displayStatus } from '@/domain/invoice'
+import { displayStatus, supplierOf } from '@/domain/invoice'
 import { hasQrPayment } from '@/domain/payment'
 import { pdfPath, renderPdf } from '@/pdf'
 import { useStore } from '@/state/store'
@@ -33,6 +33,8 @@ export function InvoicePdfScreen({ route }: { route: Route }) {
   const inv = invoices.find((i) => i.id === route.path[1])
   // Once per issue: coming back to this screen later (Back, Forward) shows no confirmation and doesn't save again.
   const [justIssued] = useState(() => route.query.get('issued') === '1' && !issueHandled.has(route.path[1]))
+  // A document issued earlier whose PDF never reached the folder (the write failed, or the app closed first) gets it now.
+  const [pending] = useState(() => !!inv?.pdfPending)
   const [blob, setBlob] = useState<Blob>()
   const [url, setUrl] = useState<string>()
   const [error, setError] = useState<string>()
@@ -68,7 +70,7 @@ export function InvoicePdfScreen({ route }: { route: Route }) {
 
   // Issuing stores the PDF once. The URL keeps `issued`: changing it would remount the screen (it is keyed by the route).
   useEffect(() => {
-    if (!justIssued || !inv || issueHandled.has(inv.id)) return
+    if (!(justIssued || pending) || !inv || issueHandled.has(inv.id)) return
     issueHandled.add(inv.id)
     saveToFolder()
   }, [justIssued, inv?.id])
@@ -78,7 +80,7 @@ export function InvoicePdfScreen({ route }: { route: Route }) {
   const status = displayStatus(inv)
   const fileName = pdfPath(inv).split('/').pop()!
   const canSend = inv.status === 'issued' && !inv.uncollectible && (inv.kind === 'invoice' || inv.kind === 'proforma')
-  const qr = hasQrPayment(inv, settings!.supplier.bank.iban)
+  const qr = hasQrPayment(inv, supplierOf(inv, settings!).bank.iban)
 
   return (
     <div className="space-y-6">
@@ -127,7 +129,7 @@ export function InvoicePdfScreen({ route }: { route: Route }) {
             <Button variant="secondary" disabled={!blob} onClick={() => blob && downloadBlob(blob, fileName)}>
               <Download className="size-4" /> {t('pdf.download')}
             </Button>
-            {!justIssued && (
+            {(!justIssued || saving?.state === 'failed') && (
               <Button variant="secondary" disabled={saving?.state === 'saving'} onClick={saveToFolder}>
                 <FolderDown className="size-4" /> {t('pdf.saveToFolder')}
               </Button>

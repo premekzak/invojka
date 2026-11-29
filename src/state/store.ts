@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { anonymize } from '@/domain/demo'
+import { issuedDocument } from '@/domain/invoice'
 import { checkRemoval, checkedChange, fingerprint, sealed } from '@/domain/lock'
 import type { Customer, Invoice, Settings } from '@/domain/schema'
 import { ConflictError, type StorageAdapter } from '@/storage/adapter'
@@ -49,6 +50,13 @@ interface State {
    * document's locked fields without `unlocked` (domain/lock.ts).
    */
   upsertInvoice(i: Invoice, opts?: { unlocked?: boolean }): Invoice
+  /**
+   * Issue a draft and return it as stored. The number is taken from this business's issued series now, so a screen
+   * that waited (for an exchange rate) can't issue with numbers it read earlier. Its PDF is still to be stored.
+   */
+  issueInvoice(draft: Invoice): Invoice
+  /** The PDF of an issued document reached the folder. */
+  pdfStored(id: string): void
   /** Delete a draft; throws a `LockedError` for an issued document. */
   removeInvoice(id: string): void
   /** Update several invoices in one save (e.g. filled exchange rates). Never unlocks: one locked change throws and saves none. */
@@ -66,6 +74,12 @@ interface State {
 
 const SAVE_DELAY = 400
 const dirty = new Set<FileKey>()
+/** Counts each file's changes: a finished write clears `dirty` only when the file didn't change while it was being written. */
+const revision: Record<FileKey, number> = { settings: 0, customers: 0, invoices: 0 }
+/** Writes run one after another: the one in progress, with those queued behind it. */
+let writing: Promise<void> = Promise.resolve()
+/** Goes up whenever the data in memory is replaced (another folder, a reload, the demo), so a write that finishes after belongs to no one. */
+let session = 0
 let timer: ReturnType<typeof setTimeout> | undefined
 let realAdapter: StorageAdapter | undefined
 
@@ -76,7 +90,7 @@ const upsert = <T extends { id: string }>(list: T[], item: T) => {
 
 export const useStore = create<State>()((set, get) => {
   function schedule(...keys: FileKey[]) {
-    keys.forEach((k) => dirty.add(k))
+    keys.forEach((k) => { dirty.add(k); revision[k]++ })
     set({ saveState: 'pending' })
     clearTimeout(timer)
     timer = setTimeout(() => void get().flush(), SAVE_DELAY)
@@ -87,22 +101,39 @@ export const useStore = create<State>()((set, get) => {
     return key === 'settings' ? s.settings! : key === 'customers' ? s.customers : s.invoices
   }
 
-  async function write(force: boolean) {
+  /** Writes every changed file, and again whatever changed meanwhile, until memory and the folder match. */
+  async function drain(force: boolean) {
     const { adapter } = get()
+    const mine = session
     if (!adapter || dirty.size === 0) return
     set({ saveState: 'saving' })
-    for (const key of [...dirty]) {
-      try {
-        const stamp = await saveFile(adapter, key, dataFor(key), get().stamps[key], force)
-        dirty.delete(key)
-        set((s) => ({ stamps: { ...s.stamps, [key]: stamp } }))
-      } catch (e) {
-        if (e instanceof ConflictError) return set({ saveState: 'conflict', conflictFile: key })
-        return set({ saveState: 'error', saveError: (e as Error).message })
+    while (dirty.size) {
+      for (const key of [...dirty]) {
+        const written = revision[key]
+        try {
+          const stamp = await saveFile(adapter, key, dataFor(key), get().stamps[key], force)
+          if (session !== mine) return
+          set((s) => ({ stamps: { ...s.stamps, [key]: stamp } }))
+          // An edit made during the write keeps the file dirty: what reached the folder is the older version.
+          if (revision[key] === written) dirty.delete(key)
+        } catch (e) {
+          if (session !== mine) return
+          if (e instanceof ConflictError) return set({ saveState: 'conflict', conflictFile: key })
+          return set({ saveState: 'error', saveError: (e as Error).message })
+        }
       }
     }
-    set({ saveState: dirty.size ? 'pending' : 'saved', saveError: undefined, conflictFile: undefined, ...(dirty.size ? {} : { savedAt: Date.now() }) })
+    set({ saveState: 'saved', saveError: undefined, conflictFile: undefined, savedAt: Date.now() })
   }
+
+  /** Queues a save behind the one in progress, so two never write the same file at once; resolves when its own is done. */
+  function write(force: boolean) {
+    writing = writing.then(() => drain(force))
+    return writing
+  }
+
+  /** The supplier an issued document keeps (domain/lock.ts). */
+  const issuing = () => ({ supplier: get().settings?.supplier })
 
   return {
     phase: { kind: 'boot' },
@@ -123,6 +154,7 @@ export const useStore = create<State>()((set, get) => {
 
     async open(adapter, newBusinessName) {
       const { adapter: before, demo } = get()
+      session++
       set({ adapter, demo: false, previous: demo ? realAdapter : before, newBusinessName })
       realAdapter = undefined
       await get().reload()
@@ -140,6 +172,7 @@ export const useStore = create<State>()((set, get) => {
       if (!adapter || demo) return
       clearTimeout(timer)
       dirty.clear()
+      session++
       try {
         // A moved folder reads as empty, so without this it would start onboarding instead of asking where it went.
         if (adapter.exists && !(await adapter.exists())) {
@@ -150,8 +183,9 @@ export const useStore = create<State>()((set, get) => {
         // Another folder was opened while this one loaded (e.g. the remembered folder at start-up racing a newer open):
         // its data must not land on top of the newer folder, or edits would be saved into the wrong one.
         if (get().adapter !== adapter) return
-        // Issued documents from before fingerprints get theirs now, once, and it's saved straight away.
-        const invoices = data.invoices.map(sealed)
+        // Issued documents from before fingerprints or supplier snapshots get theirs now, once, and it's saved straight away.
+        const invoices = data.invoices.map((i) => sealed(i, data.settings?.supplier))
+        session++
         set({ ...data, invoices, saveState: 'saved', savedAt: undefined, conflictFile: undefined, phase: data.settings ? { kind: 'ready' } : { kind: 'onboarding' } })
         if (invoices.some((i, n) => i !== data.invoices[n])) schedule('invoices')
         // Not vital: a folder that refuses it still works, so a failure is only logged.
@@ -162,8 +196,11 @@ export const useStore = create<State>()((set, get) => {
     },
 
     saveSettings(settings) {
-      set({ settings })
-      schedule('settings')
+      // Documents issued before there were settings (history imported in onboarding) get this supplier.
+      const invoices = get().invoices.map((i) => sealed(i, settings.supplier))
+      const sealedNow = invoices.some((i, n) => i !== get().invoices[n])
+      set(sealedNow ? { settings, invoices } : { settings })
+      schedule('settings', ...(sealedNow ? ['invoices' as const] : []))
     },
     upsertCustomer(c) {
       set((s) => ({ customers: upsert(s.customers, c) }))
@@ -174,15 +211,30 @@ export const useStore = create<State>()((set, get) => {
       schedule('customers')
     },
     upsertInvoice(i, opts) {
-      const stored = checkedChange(get().invoices.find((x) => x.id === i.id), i, opts)
+      const stored = checkedChange(get().invoices.find((x) => x.id === i.id), i, { ...opts, ...issuing() })
       set((s) => ({ invoices: upsert(s.invoices, stored) }))
       schedule('invoices')
       return stored
     },
+    issueInvoice(draft) {
+      const { settings, invoices } = get()
+      const before = new Map(invoices.map((i) => [i.id, i]))
+      const { invoice, moved } = issuedDocument(settings!, invoices, draft)
+      const stored = checkedChange(before.get(invoice.id), invoice, issuing())
+      const others = moved.map((m) => checkedChange(before.get(m.id), m))
+      set((s) => ({ invoices: [stored, ...others].reduce(upsert, s.invoices) }))
+      schedule('invoices')
+      return stored
+    },
+    pdfStored(id) {
+      if (!get().invoices.find((i) => i.id === id)?.pdfPending) return
+      set((s) => ({ invoices: s.invoices.map((i) => (i.id === id ? { ...i, pdfPending: undefined } : i)) }))
+      schedule('invoices')
+    },
     upsertInvoices(list) {
       if (!list.length) return
       const before = new Map(get().invoices.map((i) => [i.id, i]))
-      const byId = new Map(list.filter((i) => before.has(i.id)).map((i) => [i.id, checkedChange(before.get(i.id), i)]))
+      const byId = new Map(list.filter((i) => before.has(i.id)).map((i) => [i.id, checkedChange(before.get(i.id), i, issuing())]))
       set((s) => ({ invoices: s.invoices.map((i) => byId.get(i.id) ?? i) }))
       schedule('invoices')
     },
@@ -193,7 +245,7 @@ export const useStore = create<State>()((set, get) => {
     },
     replaceAll({ customers, invoices }) {
       const before = new Map(get().invoices.map((i) => [i.id, i]))
-      set({ customers, invoices: invoices.map((i) => (before.has(i.id) ? checkedChange(before.get(i.id), i) : sealed(i))) })
+      set({ customers, invoices: invoices.map((i) => (before.has(i.id) ? checkedChange(before.get(i.id), i, issuing()) : sealed(i, get().settings?.supplier))) })
       schedule('customers', 'invoices')
     },
 
@@ -213,12 +265,14 @@ export const useStore = create<State>()((set, get) => {
       const anon = anonymize({ settings, customers, invoices })
       // Anonymizing rewrites the customer details, so the fingerprints are taken again or every document would look changed.
       const data = { ...anon, invoices: anon.invoices.map((i) => (i.fingerprint ? { ...i, fingerprint: fingerprint(i) } : i)) }
+      session++
       set({ ...data, adapter: new MemoryAdapter(label), stamps: {}, demo: true })
     },
     async exitDemo() {
       if (!get().demo || !realAdapter) return
       clearTimeout(timer)
       dirty.clear()
+      session++
       set({ adapter: realAdapter, demo: false })
       realAdapter = undefined
       await get().reload()

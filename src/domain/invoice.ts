@@ -45,6 +45,24 @@ export const isoPlusDays = (iso: string, days: number) => format(addDays(parseIS
 
 export const snapshotOf = (c: Customer): Invoice['customerSnapshot'] => ({ name: c.name, ic: c.ic, dic: c.dic, address: { ...c.address } })
 
+/** Whose details a document prints: an issued one keeps the supplier it was issued by, a draft follows Settings. */
+export const supplierOf = (inv: Pick<Invoice, 'supplierSnapshot'>, settings: Settings): Settings['supplier'] => inv.supplierSnapshot ?? settings.supplier
+
+const supplierText = (s: Settings['supplier']) => [s.name, s.ic, s.dic, s.address.street, s.address.zip, s.address.city, s.address.country,
+  s.email, s.phone, s.web, s.registration, s.bank.account, s.bank.bankCode, s.bank.iban, s.bank.swift].join('\n')
+/** True when an issued document prints other supplier details than Settings hold now (field by field, like `snapshotDiffers`). */
+export const supplierDiffers = (inv: Pick<Invoice, 'supplierSnapshot'>, settings: Settings) =>
+  !!inv.supplierSnapshot && supplierText(inv.supplierSnapshot) !== supplierText(settings.supplier)
+
+/**
+ * A draft issued into the business as it is now: its number comes from the issued series at this moment (never from
+ * what a screen read earlier), and its PDF is still to be stored. `moved` are other drafts that gave up that number.
+ */
+export function issuedDocument(settings: Settings, invoices: Invoice[], draft: Invoice, on = today()): { invoice: Invoice; moved: Invoice[] } {
+  const { invoice, moved } = withIssueNumber(settings, invoices, draft)
+  return { invoice: { ...invoice, ...issuedStatus(invoice, invoices, on), pdfPending: true }, moved }
+}
+
 /** True when the customer's details differ from what the invoice printed (field by field, so key order doesn't matter). */
 export function snapshotDiffers(snap: Invoice['customerSnapshot'], c: Customer): boolean {
   const now = snapshotOf(c)

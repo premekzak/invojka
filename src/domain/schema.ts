@@ -34,20 +34,24 @@ const Party = z.object({
 
 const EmailTemplate = z.object({ subject: z.string().default(''), body: z.string().default('') })
 
+/** Who issues the documents, with the account they are paid to. */
+export const Supplier = Party.extend({
+  email: z.string().default(''),
+  phone: z.string().default(''),
+  web: z.string().default(''),
+  registration: z.string().default(''), // e.g. "Zapsán v živnostenském rejstříku…"
+  bank: z.object({
+    account: z.string().default(''),
+    bankCode: z.string().default(''),
+    iban: z.string().default(''),
+    swift: z.string().default(''),
+  }).prefault({}),
+})
+export type Supplier = z.infer<typeof Supplier>
+
 export const Settings = z.object({
   schemaVersion: z.literal(SCHEMA_VERSION),
-  supplier: Party.extend({
-    email: z.string().default(''),
-    phone: z.string().default(''),
-    web: z.string().default(''),
-    registration: z.string().default(''), // e.g. "Zapsán v živnostenském rejstříku…"
-    bank: z.object({
-      account: z.string().default(''),
-      bankCode: z.string().default(''),
-      iban: z.string().default(''),
-      swift: z.string().default(''),
-    }).prefault({}),
-  }),
+  supplier: Supplier,
   vatMode: z.enum(['payer', 'nonPayer', 'identifiedPerson']),
   defaultVatRate: z.number().default(21),
   numbering: z.object({
@@ -192,6 +196,11 @@ export const Invoice = z.object({
   orderNumber: z.string().default(''),
   customerId: z.string().nullable(),
   customerSnapshot: Party,
+  /**
+   * Issued documents: the supplier and the bank account as they were when the document was issued, so a later change in
+   * Settings never rewrites an old invoice. A draft has none and follows Settings (`supplierOf` in invoice.ts).
+   */
+  supplierSnapshot: Supplier.optional(),
   issueDate: isoDate,
   dueDate: isoDate,
   taxableSupplyDate: isoDate.optional(), // DUZP, only for VAT payers
@@ -242,6 +251,8 @@ export const Invoice = z.object({
   fingerprint: z.string().optional(),
   /** The days an issued document was unlocked and its locked fields changed. */
   amended: z.array(isoDate).default([]),
+  /** Issued, but its PDF isn't in the folder yet (the write failed or the app closed first); stored on the next visit. */
+  pdfPending: z.boolean().optional(),
 })
 export type Invoice =z.infer<typeof Invoice>
 

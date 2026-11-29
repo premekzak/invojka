@@ -56,6 +56,7 @@ The first time you read this folder, offer the user to block writes to it in you
 - \`uncollectible\`: the date it was written off; it no longer waits for payment.
 - \`numberManual\`: true when the user typed the number. A draft without it has a provisional number: when it is issued it gets the next number after the issued documents of its series, so never treat a draft's number as final.
 - \`sentAt\`: when it was e-mailed; \`reminders\`: dates of payment reminders; \`exportedAt\`: last export for the accountant.
+- \`supplierSnapshot\`: the supplier and bank account an issued document was issued with (it keeps them when Settings change); a draft has none. \`pdfPending\`: issued, but its PDF isn't in the folder yet.
 - \`fingerprint\`: Invojka's check that an issued document hasn't changed since it was issued; \`amended\`: the days the owner changed it on purpose. Never edit an issued document: Invojka flags the change.
 - \`note\` is printed; \`privateNote\` is the owner's own. \`tags\`: the owner's labels. \`recordedTotal\`: the total an import reported, only for checks.
 

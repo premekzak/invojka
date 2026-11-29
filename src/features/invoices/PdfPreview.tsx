@@ -12,6 +12,7 @@ export async function savePdfToFolder(inv: Invoice, kind: PdfKind = 'invoice'): 
   const blob = await renderPdf(inv, settings!, kind)
   const path = pdfPath(inv, kind)
   await adapter!.writeBinary(path, blob)
+  if (kind === 'invoice') useStore.getState().pdfStored(inv.id)
   return path
 }
 

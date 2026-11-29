@@ -70,16 +70,24 @@ export function serialize(key: FileKey, data: Settings | Customer[] | Invoice[])
 /**
  * Save one file. Refuses with ConflictError if the file on disk changed since `expected`
  * (another device via Google Drive sync, or a hand edit). Pass `force` to overwrite anyway.
+ *
+ * The check and the write are two steps. Tabs of one browser take turns (`exclusive`), so the second tab sees the first
+ * one's write and gets the conflict. Nothing can do that across devices: a synced folder is safe with one device writing
+ * at a time, and two that save before the sync catches up end with the sync service's own conflict copy.
  */
 export async function saveFile(
   adapter: StorageAdapter, key: FileKey, data: Settings | Customer[] | Invoice[], expected: number | undefined, force = false,
 ): Promise<number> {
   const file = FILES[key]
-  if (!force) {
-    const current = await adapter.lastModified(file)
-    if (current !== expected) throw new ConflictError(file)
+  const text = serialize(key, data)
+  const save = async () => {
+    if (!force) {
+      const current = await adapter.lastModified(file)
+      if (current !== expected) throw new ConflictError(file)
+    }
+    return adapter.write(file, text)
   }
-  return adapter.write(file, serialize(key, data))
+  return adapter.exclusive ? adapter.exclusive(file, save) : save()
 }
 
 /** Keep AGENTS.md in the folder current for AI agents. Written only when it differs, so syncing services see no churn. */

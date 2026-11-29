@@ -188,6 +188,11 @@ export class FsAccessAdapter implements StorageAdapter {
     return h ? (await h.getFile()).lastModified : undefined
   }
 
+  /** Web Locks are shared by the tabs of one browser profile. The folder's name stands for the folder; two folders of one name only wait for each other. */
+  exclusive<T>(file: string, fn: () => Promise<T>): Promise<T> {
+    return navigator.locks ? navigator.locks.request(`invojka:${this.dir.name}/${file}`, fn) : fn()
+  }
+
   async write(file: string, text: string) {
     const h = (await this.fileHandle(file, true))!
     // createWritable writes to a temporary file and swaps it in on close(), so a crash never leaves a half-written file.

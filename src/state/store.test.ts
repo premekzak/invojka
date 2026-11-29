@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { newInvoice } from '@/domain/invoice'
-import { LockedError, tampered } from '@/domain/lock'
+import { fingerprint, LockedError, tampered } from '@/domain/lock'
 import { SCHEMA_VERSION, Settings } from '@/domain/schema'
 import { MemoryAdapter } from '@/storage/memory'
 import { useStore } from './store'
@@ -66,6 +66,92 @@ describe('store', () => {
     await useStore.getState().forceSave()
     expect(useStore.getState().saveState).toBe('saved')
     expect(a.files.get('customers.json')!.text).toContain('Acme 2')
+  })
+
+  it('keeps an edit made while the same file is being written', async () => {
+    const st = () => useStore.getState()
+    // The first write is held; the second edit arrives while it is in progress.
+    let release!: () => void
+    const gate = new Promise<void>((r) => { release = r })
+    const write = a.write.bind(a)
+    let writes = 0
+    let running = 0
+    let overlapped = false
+    a.write = async (file, text) => {
+      overlapped ||= running > 0
+      running++
+      if (writes++ === 0) await gate
+      const stamp = await write(file, text)
+      running--
+      return stamp
+    }
+    st().upsertCustomer(customer)
+    const first = st().flush()
+    await vi.waitFor(() => expect(writes).toBe(1))
+    st().upsertCustomer({ ...customer, name: 'Acme 2' })
+    const second = st().flush()
+    release()
+    await Promise.all([first, second])
+    expect(overlapped).toBe(false)
+    expect(st().saveState).toBe('saved')
+    expect(JSON.parse(a.files.get('customers.json')!.text).customers[0].name).toBe('Acme 2')
+  })
+
+  it('a write that finishes after another folder was opened leaves the new one alone', async () => {
+    const st = () => useStore.getState()
+    let release!: () => void
+    const gate = new Promise<void>((r) => { release = r })
+    const write = a.write.bind(a)
+    a.write = async (file, text) => { await gate; return write(file, text) }
+    st().upsertCustomer(customer)
+    const saving = st().flush()
+    const b = new MemoryAdapter('second')
+    await st().open(b)
+    release()
+    await saving
+    expect(st()).toMatchObject({ adapter: b, customers: [], stamps: {}, saveState: 'saved' })
+    expect(b.files.size).toBe(0)
+  })
+
+  it('issues with the number and the supplier of that moment, and keeps them when Settings change', async () => {
+    const st = () => useStore.getState()
+    st().saveSettings(settings)
+    const line = [{ description: 'Práce', quantity: 1, unit: '', unitPrice: 100000, vatRate: 0 }]
+    const one = st().upsertInvoice({ ...newInvoice(settings, [], customer, '2026-03-01'), lines: line })
+    // A second draft made before the first was issued holds the same provisional number.
+    const two = st().upsertInvoice({ ...newInvoice(settings, [], customer, '2026-03-02'), lines: line })
+    expect(two.number).toBe(one.number)
+    expect(one.supplierSnapshot).toBeUndefined()
+    const first = st().issueInvoice(one)
+    const second = st().issueInvoice(st().invoices.find((i) => i.id === two.id)!)
+    expect(second.number).not.toBe(first.number)
+    expect(first).toMatchObject({ status: 'issued', pdfPending: true, supplierSnapshot: { name: 'Test' } })
+    expect(tampered(first)).toBe(false)
+
+    st().saveSettings({ ...settings, supplier: { ...settings.supplier, name: 'Renamed' } })
+    expect(st().invoices.find((i) => i.id === first.id)!.supplierSnapshot!.name).toBe('Test')
+    // The snapshot is locked like the customer's.
+    expect(() => st().upsertInvoice({ ...first, supplierSnapshot: st().settings!.supplier })).toThrow(LockedError)
+    expect(st().upsertInvoice({ ...first, supplierSnapshot: st().settings!.supplier }, { unlocked: true }).supplierSnapshot!.name).toBe('Renamed')
+
+    st().pdfStored(second.id)
+    expect(st().invoices.find((i) => i.id === second.id)!.pdfPending).toBeUndefined()
+  })
+
+  it('gives issued invoices from before supplier snapshots today\'s supplier when the folder opens, fingerprints intact', async () => {
+    const st = () => useStore.getState()
+    st().saveSettings(settings)
+    const draft = { ...newInvoice(settings, [], customer, '2026-03-01'), lines: [{ description: 'Práce', quantity: 1, unit: '', unitPrice: 100000, vatRate: 0 }] }
+    const issued = st().upsertInvoice({ ...draft, status: 'issued' })
+    await st().flush()
+    const file = JSON.parse(a.files.get('invoices.json')!.text)
+    // As an older version wrote it: no snapshot, and the fingerprint taken without one.
+    const { supplierSnapshot: _, ...old } = issued
+    file.invoices[0] = { ...old, fingerprint: fingerprint(old) }
+    a.touch('invoices.json', JSON.stringify(file))
+    await st().reload()
+    expect(st().invoices[0]!.supplierSnapshot!.name).toBe('Test')
+    expect(tampered(st().invoices[0]!)).toBe(false)
   })
 
   it('demo mode shows anonymized data, never writes the real folder, and restores it on exit', async () => {

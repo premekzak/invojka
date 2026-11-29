@@ -4,7 +4,7 @@ import { createElement } from 'react'
 import type { Invoice, Settings } from '@/domain/schema'
 import { hasQrPayment } from '@/domain/payment'
 import { spayd } from '@/domain/spayd'
-import { amountDue } from '@/domain/invoice'
+import { amountDue, supplierOf } from '@/domain/invoice'
 import { InvoiceDocument } from './InvoiceDocument'
 import { invoiceLabels } from './labels'
 import { DeliveryNoteDocument } from './DeliveryNoteDocument'
@@ -14,7 +14,7 @@ import { ReceiptDocument } from './ReceiptDocument'
 
 /** QR Platba only makes sense for CZK payments to an account with an IBAN. */
 export async function qrFor(inv: Invoice, settings: Settings): Promise<string | undefined> {
-  const iban = settings.supplier.bank.iban
+  const iban = supplierOf(inv, settings).bank.iban
   if (!hasQrPayment(inv, iban)) return undefined
   const amount = amountDue(inv)
   const text = spayd({ iban, amount, currency: inv.currency, vs: inv.variableSymbol, dueDate: inv.dueDate, message: `${invoiceLabels[inv.language].invoice} ${inv.number}` })

@@ -2,7 +2,7 @@ import { ArrowLeft, ArrowRight, Ban, BellRing, Check, Copy, Percent, Truck, Circ
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type InputHTMLAttributes } from 'react'
 import { useTranslation } from 'react-i18next'
 import { today } from '@/domain/id'
-import { advanceTaxDocDeadline, advanceTaxDocOf, amountDue, creditNotesOf, customerSummaries, discountLines, duplicateInvoice, invoiceHistory, displayStatus, finalInvoiceOf, invoiceTotals, issuedStatus, isoPlusDays, latestFor, newAdvanceTaxDoc, newCreditNote, newFinalInvoice, newInvoice, recentCustomerIds, snapshotDiffers, snapshotOf, withIssueNumber, withKind } from '@/domain/invoice'
+import { advanceTaxDocDeadline, advanceTaxDocOf, amountDue, creditNotesOf, customerSummaries, discountLines, duplicateInvoice, invoiceHistory, displayStatus, finalInvoiceOf, invoiceTotals, isoPlusDays, latestFor, newAdvanceTaxDoc, newCreditNote, newFinalInvoice, newInvoice, recentCustomerIds, snapshotDiffers, snapshotOf, supplierDiffers, supplierOf, withIssueNumber, withKind } from '@/domain/invoice'
 import { tampered } from '@/domain/lock'
 import { INVOICE_LANGS, LANG_NAMES, type InvoiceLang } from '@/domain/language'
 import { CURRENCIES, mulRound, toMajor, toMinor } from '@/domain/money'
@@ -20,6 +20,7 @@ import { emptyCustomer } from '@/features/customers/CustomerDetail'
 import { CustomerPicker } from './CustomerPicker'
 import { rateDateOf } from '@/domain/fx'
 import { fetchEcbRate } from '@/fx/ecb'
+import { pdfNameTaken } from '@/pdf'
 import { PdfPreview, savePdfToFolder } from './PdfPreview'
 import { EmailDialog } from './EmailDialog'
 import type { EmailKind } from '@/domain/email'
@@ -150,7 +151,7 @@ export function InvoiceEditor({ route }: { route: Route }) {
 function Editor({ initial, isNew, prefilledFrom }: { initial: Invoice; isNew: boolean; prefilledFrom?: string }) {
   const { t } = useTranslation()
   const f = useFormat()
-  const { settings, invoices, customers, upsertInvoice, upsertInvoices, removeInvoice, upsertCustomer } = useStore()
+  const { settings, invoices, customers, upsertInvoice, issueInvoice, removeInvoice, upsertCustomer } = useStore()
   const [draft, setDraft] = useState(initial)
   const [prefilled, setPrefilled] = useState(prefilledFrom)
   const [saved, setSaved] = useState(isNew ? undefined : initial)
@@ -161,6 +162,17 @@ function Editor({ initial, isNew, prefilledFrom }: { initial: Invoice; isNew: bo
   // "Sleva": a percentage typed next to "Přidat položku", turned into one negative line per VAT rate.
   const [discount, setDiscount] = useState<number>()
   const [pdfError, setPdfError] = useState<string>()
+  const [issueFailed, setIssueFailed] = useState(false)
+  // Issuing waits (for a rate, for the folder); what comes after a wait must not act for a screen that is gone.
+  const alive = useRef(true)
+  useEffect(() => {
+    alive.current = true
+    return () => { alive.current = false }
+  }, [])
+  // An issued document whose PDF never reached the folder (the write failed, or the app closed first) gets it now.
+  useEffect(() => {
+    if (initial.pdfPending && initial.status !== 'draft' && useStore.getState().saveState === 'saved') savePdfToFolder(initial).catch((e: Error) => setPdfError(e.message))
+  }, [])
   const [rateBusy, setRateBusy] = useState(false)
   const [rateError, setRateError] = useState<string>()
 
@@ -227,6 +239,7 @@ function Editor({ initial, isNew, prefilledFrom }: { initial: Invoice; isNew: bo
   // (the owner, 2026-11-20). The side card stays. Picking fills the invoice from that customer's last one anyway.
   const pickingCustomer = !saved && !draft.customerSnapshot.name
   const numberTaken = invoices.some((i) => i.number === draft.number && i.id !== draft.id)
+    || ((draft.status === 'draft' || draft.number !== saved?.number) && pdfNameTaken(draft, invoices))
   const canSave = !!draft.customerSnapshot.name && draft.lines.length > 0 && !numberTaken
   // Saving with mistakes shows them all (and a summary when there is more than one) instead of a disabled button.
   const [showErrors, setShowErrors] = useState(false)
@@ -342,18 +355,30 @@ function Editor({ initial, isNew, prefilledFrom }: { initial: Invoice; isNew: bo
   // the owner can take the new details on purpose (then save and send the new PDF).
   const currentCustomer = customers.find((c) => c.id === draft.customerId)
   const customerChanged = draft.status !== 'draft' && !!currentCustomer && snapshotDiffers(draft.customerSnapshot, currentCustomer)
+  // The same for the supplier and the account, while the invoice still waits for its payment (a new account matters then).
+  const supplierChanged = draft.status === 'issued' && supplierDiffers(draft, settings!)
 
   /** Issuing opens the invoice's PDF screen, which stores the PDF in the data folder and says where it went. */
   async function issue() {
+    const business = useStore.getState().adapter
     // A foreign-currency invoice gets its rate when issued, so analytics can count it (best effort, offline is fine).
     const rate = draft.currency !== 'CZK' && !draft.exchangeRate ? await loadRate() : undefined
-    // A final invoice fully covered by its advance is paid the moment it's issued.
-    // The number is given now, after the issued documents of the series; a draft's own number was provisional.
-    const { invoice: numbered, moved } = withIssueNumber(settings!, invoices, cleaned())
-    const inv = save({ ...issuedStatus(draft, invoices), ...rate, number: numbered.number, variableSymbol: numbered.variableSymbol })
-    if (moved.length) upsertInvoices(moved)
+    // The wait for the rate can outlast this screen or this business; then the invoice must not be issued (least of all
+    // into the business opened meanwhile).
+    if (!alive.current || useStore.getState().adapter !== business) return
+    // The store gives the number now, after the issued documents of the series as they are at this moment (a draft's own
+    // number was provisional), and a final invoice fully covered by its advance is paid the moment it's issued.
+    const inv = issueInvoice(cleaned(rate))
+    setDraft(inv)
+    setSaved(inv)
+    if (!saved) history.replaceState(null, '', `#/invoices/${inv.id}`)
     markChanged([inv.id])
-    navigate(`/invoices/${inv.id}/pdf?issued=1`)
+    // "Vystaveno" is said only once the document is in the folder; its PDF is stored after that.
+    setIssueFailed(false)
+    await useStore.getState().flush()
+    if (useStore.getState().adapter !== business) return
+    if (useStore.getState().saveState !== 'saved') return setIssueFailed(true)
+    if (alive.current) navigate(`/invoices/${inv.id}/pdf?issued=1`)
   }
 
   /** A saved, issued document shows its PDF screen; a draft or unsaved changes open the preview of what's on screen. */
@@ -451,7 +476,7 @@ function Editor({ initial, isNew, prefilledFrom }: { initial: Invoice; isNew: bo
   )
   // Where the money goes, as the PDF prints it. It is the supplier's account from Settings, so here it is only shown,
   // with the way to change it; a missing one is said in the warning colour, because the customer couldn't pay.
-  const bank = settings!.supplier.bank
+  const bank = supplierOf(draft, settings!).bank
   const hasAccount = !!(bank.account || bank.iban)
   const accountField = paysByBank(draft) && (
     <div className="space-y-1.5">
@@ -680,6 +705,7 @@ function Editor({ initial, isNew, prefilledFrom }: { initial: Invoice; isNew: bo
         </p>
       )}
       {pdfError && <p className="rounded-lg bg-surface-2 p-3 text-sm text-danger">{t('pdf.saveFailed')}: {pdfError}</p>}
+      {issueFailed && <p className="rounded-lg bg-surface-2 p-3 text-sm text-danger">{t('editor.issueNotSaved')}</p>}
       {showErrors && errors.length > 1 && <ErrorSummary title={t('validation.invoiceSummary')} errors={errors} />}
       {preview && <PdfPreview invoice={preview} onClose={() => setPreview(undefined)} />}
       {receipt && <PdfPreview invoice={receipt} kind="receipt" onClose={() => setReceipt(undefined)} />}
@@ -735,6 +761,17 @@ function Editor({ initial, isNew, prefilledFrom }: { initial: Invoice; isNew: bo
                 <p className="text-xs text-fg-muted">{t('editor.customerChangedHint')}</p>
               </div>
               <Button size="sm" variant="secondary" onClick={() => set({ customerSnapshot: snapshotOf(currentCustomer!) })}>
+                <RefreshCw className="size-4" /> {t('editor.useNewDetails')}
+              </Button>
+            </div>
+          )}
+          {supplierChanged && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface-2 p-4 text-sm">
+              <div className="min-w-0 max-w-hint flex-1">
+                <p className="font-medium">{t('editor.supplierChanged')}</p>
+                <p className="text-xs text-fg-muted">{t('editor.supplierChangedHint')}</p>
+              </div>
+              <Button size="sm" variant="secondary" onClick={() => set({ supplierSnapshot: settings!.supplier })}>
                 <RefreshCw className="size-4" /> {t('editor.useNewDetails')}
               </Button>
             </div>

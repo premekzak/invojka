@@ -1,4 +1,5 @@
 import { Document, Page, Text, View } from '@react-pdf/renderer'
+import { supplierOf } from '@/domain/invoice'
 import { formatDocDate } from '@/domain/language'
 import { formatMoney } from '@/domain/money'
 import { receiptNumber } from '@/domain/payment'
@@ -13,7 +14,7 @@ import { invoiceLabels } from './labels'
  */
 export function ReceiptDocument({ invoice: inv, settings }: { invoice: Invoice; settings: Settings }) {
   const L = invoiceLabels[inv.language]
-  const sup = settings.supplier
+  const sup = supplierOf(inv, settings)
   const totals = computeTotals(inv.lines, inv.vatMode, inv.reverseCharge)
   const money = (m: number) => formatMoney(m, inv.currency, inv.language).replace(/ /g, ' ')
   const date = (iso?: string) => (iso ? formatDocDate(iso, inv.language) : '')

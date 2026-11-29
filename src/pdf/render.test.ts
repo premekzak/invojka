@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { newInvoice } from '@/domain/invoice'
 import { SCHEMA_VERSION, Settings } from '@/domain/schema'
-import { pdfPath } from './index'
+import { pdfNameTaken, pdfPath } from './index'
 import { qrFor, renderDeliveryNotePdf, renderInvoicePdf, renderReceiptPdf } from './render'
 
 const settings = Settings.parse({
@@ -41,6 +41,25 @@ describe('invoice PDF', () => {
   it('stores PDFs by year, the cash receipt next to its invoice', () => {
     expect(pdfPath(invoice)).toBe('pdf/2026/20260001.pdf')
     expect(pdfPath(invoice, 'receipt')).toBe('pdf/2026/P20260001.pdf')
+  })
+
+  it('notices a number whose PDF would overwrite another document\'s file', () => {
+    const other = (number: string, issueDate = invoice.issueDate) => ({ ...invoice, id: `other-${number}`, number, issueDate })
+    expect(pdfNameTaken({ ...invoice, number: 'A/1' }, [other('A-1')])).toBe(true)
+    expect(pdfNameTaken({ ...invoice, number: 'a1' }, [other('A1')])).toBe(true)
+    // An invoice numbered like another invoice's cash receipt or delivery note.
+    expect(pdfNameTaken({ ...invoice, number: 'P20260001' }, [other('20260001')])).toBe(true)
+    expect(pdfNameTaken({ ...invoice, number: 'DL20260001' }, [other('20260001')])).toBe(true)
+    // Another year is another folder, and the document itself doesn't count.
+    expect(pdfNameTaken({ ...invoice, number: 'A/1' }, [other('A-1', '2025-09-30')])).toBe(false)
+    expect(pdfNameTaken(invoice, [invoice, other('20260002')])).toBe(false)
+  })
+
+  it('prints the supplier and the account an issued invoice was issued with, not today\'s', async () => {
+    const moved = { ...settings, supplier: { ...settings.supplier, bank: { ...settings.supplier.bank, iban: 'CZ5508000000001234567899' } } }
+    const issued = { ...invoice, supplierSnapshot: settings.supplier }
+    expect(await qrFor(issued, moved)).toBe(await qrFor(issued, settings))
+    expect(await qrFor(invoice, moved)).not.toBe(await qrFor(invoice, settings))
   })
 
   it('prints no QR code for cash or cash on delivery', async () => {

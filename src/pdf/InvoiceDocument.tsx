@@ -1,4 +1,5 @@
 import { Document, Font, Image, Page, StyleSheet, Text, View } from '@react-pdf/renderer'
+import { supplierOf } from '@/domain/invoice'
 import { formatDocDate, LOCALES } from '@/domain/language'
 import { formatMoney } from '@/domain/money'
 import { paysByBank } from '@/domain/payment'
@@ -57,7 +58,7 @@ export interface InvoicePdfProps {
 
 export function InvoiceDocument({ invoice: inv, settings, qr }: InvoicePdfProps) {
   const L = invoiceLabels[inv.language]
-  const sup = settings.supplier
+  const sup = supplierOf(inv, settings)
   const look = settings.invoice
   const accent = C.accents[look.color]
   const vatOn = chargesVat(inv.vatMode, inv.reverseCharge)

@@ -1,4 +1,5 @@
 import { Document, Page, Text, View } from '@react-pdf/renderer'
+import { supplierOf } from '@/domain/invoice'
 import { formatDocDate, LOCALES } from '@/domain/language'
 import type { Invoice, Settings } from '@/domain/schema'
 import { C, s } from './InvoiceDocument'
@@ -13,7 +14,7 @@ export const deliveryNoteNumber = (inv: Pick<Invoice, 'number'>) => `DL${inv.num
  */
 export function DeliveryNoteDocument({ invoice: inv, settings }: { invoice: Invoice; settings: Settings }) {
   const L = invoiceLabels[inv.language]
-  const sup = settings.supplier
+  const sup = supplierOf(inv, settings)
   const accent = C.accents[settings.invoice.color]
   const date = (iso: string) => formatDocDate(iso, inv.language)
   const qty = (n: number) => n.toLocaleString(LOCALES[inv.language], { maximumFractionDigits: 3 })

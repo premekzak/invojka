@@ -29,7 +29,9 @@ cp -r dist-website/. "$WORK/"
 mkdir "$WORK/demo"
 cp dist-showcase/index.html "$WORK/demo/index.html"
 touch "$WORK/.nojekyll"
-printf 'User-agent: *\nDisallow: /\n' > "$WORK/robots.txt"
+# The crawlers that fetch a page only to draw the preview of a shared link are let in (they obey robots.txt, so without
+# this a shared link shows no picture or description); they don't put the page into any search.
+printf 'User-agent: facebookexternalhit\nUser-agent: Facebot\nUser-agent: meta-externalagent\nUser-agent: Twitterbot\nUser-agent: LinkedInBot\nUser-agent: Slackbot\nUser-agent: Discordbot\nUser-agent: TelegramBot\nUser-agent: WhatsApp\nAllow: /\n\nUser-agent: *\nDisallow: /\n' > "$WORK/robots.txt"
 if [ -n "$DOMAIN" ]; then printf '%s\n' "$DOMAIN" > "$WORK/CNAME"; fi
 # For Cloudflare, which serves the site from this repository (Workers with static assets, connected to Git): its deploy
 # command `npx wrangler deploy` reads this file. No script, only the files; the name must stay the Cloudflare project's.

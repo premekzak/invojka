@@ -6,6 +6,7 @@ Newest first. Each entry records what was decided and why, and who decided when 
 
 ## 2026-11-29
 
+- **The website shows a preview when its link is shared** (the owner: "aby když ho sdílím na FB se tam objevil popisek a náhled"): Open Graph tags on all four pages, a 1200 × 630 picture per language made by `node scripts/og-image.mjs`, and `robots.txt` lets the preview crawlers in while search engines stay out until launch. → [website.md](website.md#sharing)
 - **Fixes from an outside code review of saving and issuing** (seven findings, all confirmed in the code). → [architecture.md](architecture.md#state-and-autosave), [data-model.md](data-model.md)
   - **Autosave could lose an edit** made while the same file was being written (the finished write marked the file saved). Writes are now queued one at a time, and a file stays dirty until the revision written is the latest.
   - **Issuing is one store action bound to the open business.** The editor used to wait for the exchange rate and then issue with the numbers it read before, into whichever business was open by then. Now the number is taken at the moment of issuing, and an issue whose screen or business is gone does nothing.

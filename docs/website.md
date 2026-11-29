@@ -27,6 +27,15 @@ The website is a second build in this repo so that it can import the app's compo
 ## Measuring
 
 Google Analytics, property `G-56ZL175GS5` ("invojka.cz"), through the owner's Tag Manager container **`GTM-NCD56WJ3`** ("invojka weby") (the owner, 2026-11-27: "chci google analytics a chci tam sledovat microeventy na webu, nastav všechno, co jde", then "GTM nastav sám"), decided knowing that [launch.md](launch.md) said no tracking on the website: the owner runs ads and wants conversions. **This is the website only. The app is never measured** (CLAUDE.md).
+## Sharing
+
+What a link to the site shows on Facebook, LinkedIn, X and in chat apps (the owner, 2026-11-29: "aby když ho sdílím na FB se tam objevil popisek a náhled"): Open Graph tags in the head of each of the four pages, plus `twitter:card`.
+
+- **The title and description are the page's own,** repeated in `og:title` and `og:description`; change them together. `og:url` and `og:image` must be absolute, so they name https://invojka.cz/ and a link shared from the GitHub copy shows the domain's picture.
+- **The picture** is 1200 × 630, one per language: `website/public/og-cs.png` and `og-en.png` (Vite copies `public/` to the site's root). The comparison pages use their language's picture. It repeats the masthead: the logo, the headline and its first advantage on the `tint` band, in the site's scheme and faces. Its source is `scripts/og-image.html`; **`node scripts/og-image.mjs` photographs it** with the computer's Chrome or Edge. When the headline, the scheme or the logo changes, change the page and run the script; the PNGs are committed.
+- **`robots.txt` lets the preview crawlers in** (Facebook, X, LinkedIn, Slack, Discord, Telegram, WhatsApp) while everyone else stays out until launch: Facebook's crawler obeys `robots.txt`, so with `Disallow: /` for all it showed nothing. The `noindex` tag does not stop previews.
+- **Facebook remembers a preview.** After a deploy that changes the tags or the picture, paste the address into https://developers.facebook.com/tools/debug/ and press "Scrape Again"; when the picture changes, a new file name is the sure way.
+
 
 - **The page pushes plain events into `dataLayer`** (`track` in `src/website/analytics.ts`; the `SiteEvent` type lists them all), each with every parameter it doesn't use set to undefined, because the data layer remembers values. **The container turns them into GA4 events:** a Google tag for `G-56ZL175GS5` on "Initialization - All Pages", and one GA4 event tag "GA4 event - web events" (event name `{{Event}}`) fired by the custom-event trigger "Web events", whose regular expression lists the event names; the parameters are the data layer variables `DLV - scene`, `place`, `phase`, `question`, `percent`, `target`. Published as version 2 on 2026-11-27. `scripts/gtm-container.json` is the import file of that setup (Admin → Import Container → Merge).
 - The first id the owner pasted, `GTM-MV25KJ7Z`, is not a container: it is the Google tag of the same property. Sending `gtag('event', …)` through it worked too, but the owner wants the container.

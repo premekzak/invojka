@@ -1,0 +1,47 @@
+<!doctype html>
+<!-- The picture social networks show beside a shared link (og:image), 1200 × 630. scripts/og-image.mjs photographs this
+     page into website/public/og-cs.png and og-en.png; `?lang=en` gives the English one. It wears the website's scheme and
+     faces and repeats the masthead: the logo, the headline and its first advantage (src/website/Hero.tsx). When those
+     change, change the texts here and run the script again. -->
+<html lang="cs">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="../src/design/schemes/nv-terakota.css" />
+    <style>
+      @font-face { font-family: "Fira Sans Condensed"; font-weight: 600; src: url("../node_modules/@fontsource/fira-sans-condensed/files/fira-sans-condensed-latin-600-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+      @font-face { font-family: "Fira Sans Condensed"; font-weight: 600; src: url("../node_modules/@fontsource/fira-sans-condensed/files/fira-sans-condensed-latin-ext-600-normal.woff2") format("woff2"); unicode-range: U+0100-02AF, U+1E00-1EFF; }
+      @font-face { font-family: "Source Sans 3"; font-weight: 500; src: url("../src/assets/fonts/SourceSans3-Medium.woff2") format("woff2"); }
+      * { box-sizing: border-box; margin: 0; }
+      html, body { width: 1200px; height: 630px; overflow: hidden; }
+      body {
+        display: flex; flex-direction: column; justify-content: space-between; padding: 72px 88px 64px;
+        background: var(--scheme-header) var(--scheme-header-image); color: var(--scheme-ink);
+        font-family: "Fira Sans Condensed", sans-serif; font-weight: 600;
+      }
+      .brand { display: flex; align-items: center; gap: 16px; font-size: 48px; line-height: 1; }
+      .brand svg { width: 56px; height: 56px; }
+      h1 { font-size: 124px; line-height: 1.02; font-weight: 600; letter-spacing: -0.015em; }
+      h1 span { display: block; margin-top: 12px; font-size: 68px; line-height: 1.1; letter-spacing: -0.01em; color: var(--scheme-link); }
+      p { display: flex; justify-content: space-between; font-family: "Source Sans 3", sans-serif; font-weight: 500; font-size: 30px; line-height: 1.2; color: var(--scheme-on-header-muted); }
+    </style>
+  </head>
+  <body>
+    <div class="brand">
+      <svg viewBox="0 0 48 48">
+        <path d="M10 2H38Q43 2 43 7V46L36.67 40L30.33 46L24 40L17.67 46L11.33 40L5 46V7Q5 2 10 2Z" fill="var(--scheme-brand)" />
+        <rect x="19" y="17.5" width="10" height="15" rx="1.5" fill="var(--scheme-on-brand)" />
+        <circle cx="24" cy="10.3" r="4.8" fill="var(--scheme-brand-dot)" />
+      </svg>
+      invojka
+    </div>
+    <h1><b id="headline"></b><span id="advantage"></span></h1>
+    <p><span id="note"></span><span>invojka.cz</span></p>
+    <script>
+      const en = new URLSearchParams(location.search).get('lang') === 'en'
+      const text = en
+        ? ['Invoicing for free.', 'Your data stays on your computer.', 'No account · No subscription · Works offline']
+        : ['Fakturujte zdarma.', 'Data zůstávají ve vašem počítači.', 'Bez účtu · Bez předplatného · Funguje i bez internetu']
+      ;['headline', 'advantage', 'note'].forEach((id, i) => { document.getElementById(id).textContent = text[i] })
+    </script>
+  </body>
+</html>

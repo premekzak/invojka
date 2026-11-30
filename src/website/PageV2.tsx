@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import { Logo, WORDMARK } from '@/ui/Logo'
 import { cn } from '@/ui/primitives'
+import { TEASER } from './compareData'
+import { CompareTable } from './CompareTable'
 import { ConsentBanner } from './Consent'
 import { CLOSING, DRIVES, DRIVES_ABOVE, DRIVES_BELOW, FILES, INSTALL, INVOICE_CAPTIONS, STATS, type Caption, type FeatureText } from './content'
 import { Faq } from './Faq'
@@ -8,7 +10,7 @@ import { HEADLINE, useAdvantage } from './Hero'
 import { tr } from './locale'
 import chromeLogo from './logos/chrome.svg'
 import edgeLogo from './logos/edge.svg'
-import { Browser, DemoLink, DownloadLink, focus, Footer, useScrollDepth } from './Page'
+import { Browser, COMPARE_TEASER, CompareButton, DemoLink, DownloadLink, focus, Footer, useScrollDepth } from './Page'
 import { FilesScene, useFilesScene } from './scenes/Files'
 import { InstallScene, useInstallScene } from './scenes/Install'
 import { InvoiceStepsScene, useInvoiceStepsScene } from './scenes/InvoiceSteps'
@@ -144,6 +146,16 @@ export function PageV2() {
         <InstallFeature />
         <StatsFeature />
         <FilesFeature />
+
+        {/* The comparison with the paid services: a few rows of its table and the way to the rest (the owner, 2026-11-30). */}
+        <section className={cn(column, 'flex flex-col items-center gap-10 py-24 text-center sm:py-32')}>
+          <div className="space-y-5">
+            <h2 className={cn(claim, 'text-5xl sm:text-6xl lg:text-7xl')}>{COMPARE_TEASER.title}</h2>
+            <p className="mx-auto max-w-[34rem] text-lg text-balance text-fg-muted sm:text-xl">{cz(COMPARE_TEASER.lead)}</p>
+          </div>
+          <div className="w-full"><CompareTable rows={TEASER} /></div>
+          <CompareButton />
+        </section>
 
         <section id="otazky" className={cn(column, 'scroll-mt-4 py-24 sm:py-32')}>
           <Faq headingClass="mb-10 text-center text-5xl leading-none tracking-[-0.01em] sm:text-6xl" />

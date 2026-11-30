@@ -34,7 +34,8 @@ export const SOURCES: { name: string; links: { label: string; href: string }[] }
 /** yes: has it. part: with a limit, by hand, or only in a paid plan. no: doesn't have it. unknown: we did not find it on the pages we read (which is not the same as "they don't have it"). */
 export type Mark = 'yes' | 'part' | 'no' | 'unknown'
 export type Cell = { mark: Mark; text?: string }
-export type Row = { what: string; invojka: Cell; fakturoid: Cell; idoklad: Cell }
+/** `teaser`: one of the few rows the home page shows above its link to this page (TEASER below). */
+export type Row = { what: string; invojka: Cell; fakturoid: Cell; idoklad: Cell; teaser?: boolean }
 export type Group = { title: string; rows: Row[] }
 
 const yes = (text?: string): Cell => ({ mark: 'yes', text })
@@ -54,7 +55,7 @@ export const GROUPS: Group[] = [
     title: tr('Cena', 'Price'),
     rows: [
       {
-        what: tr('Cena', 'Price'),
+        what: tr('Cena', 'Price'), teaser: true,
         invojka: yes(tr('Zdarma, celá aplikace', 'Free, the whole app')),
         fakturoid: part(tr('Zdarma do 5 odběratelů. Placené tarify 164, 231 a 429 Kč měsíčně bez DPH (199, 279 a 519 Kč s DPH)', 'Free up to 5 customers. Paid plans 164, 231 and 429 Kč a month excluding VAT (199, 279 and 519 Kč including VAT)')),
         idoklad: part(tr('Zdarma do 5 kontaktů. Placené tarify od 187, 358 a 625 Kč měsíčně bez DPH, podle délky předplatného až 240, 430 a 750 Kč', 'Free up to 5 contacts. Paid plans from 187, 358 and 625 Kč a month excluding VAT, up to 240, 430 and 750 Kč depending on the billing period')),
@@ -89,7 +90,7 @@ export const GROUPS: Group[] = [
     title: tr('Data a soukromí', 'Data and privacy'),
     rows: [
       {
-        what: tr('Kde jsou faktury uložené', 'Where the invoices are kept'),
+        what: tr('Kde jsou faktury uložené', 'Where the invoices are kept'), teaser: true,
         invojka: yes(tr('Ve složce ve vašem počítači', 'In a folder on your computer')),
         fakturoid: part(tr('Na serverech provozovatele „v zahraničí“', "On the operator's servers “abroad”")),
         idoklad: part(tr('V cloudu Microsoft Azure v EU', 'In the Microsoft Azure cloud in the EU')),
@@ -160,7 +161,7 @@ export const GROUPS: Group[] = [
         idoklad: yes(tr('Edge, Chrome, Safari, Firefox', 'Edge, Chrome, Safari, Firefox')),
       },
       {
-        what: tr('Telefon a tablet', 'Phone and tablet'),
+        what: tr('Telefon a tablet', 'Phone and tablet'), teaser: true,
         invojka: no(tr('Ne', 'No')),
         fakturoid: yes(tr('Aplikace pro iOS a Android', 'Apps for iOS and Android')),
         idoklad: yes(tr('Aplikace pro iOS a Android', 'Apps for iOS and Android')),
@@ -372,7 +373,7 @@ export const GROUPS: Group[] = [
         idoklad: part(tr(`Automatické ${I_FAV}`, `Automatic ${I_FAV}`)),
       },
       {
-        what: tr('Párování plateb z banky', 'Matching payments from the bank'),
+        what: tr('Párování plateb z banky', 'Matching payments from the bank'), teaser: true,
         invojka: part(tr('Ze staženého výpisu (GPC, CAMT.053, CSV), vše v počítači. Samo se nic nestáhne', 'From a downloaded statement (GPC, CAMT.053, CSV), all on your computer. Nothing is fetched by itself')),
         fakturoid: part(tr(`Automaticky z e-mailů banky, ${F_DAY}`, `Automatic, from the bank's e-mails, ${F_DAY}`)),
         idoklad: part(tr(`Automaticky, ${I_FAV}`, `Automatic, ${I_FAV}`)),
@@ -489,6 +490,13 @@ export const GROUPS: Group[] = [
 ]
 
 /** The short answer above the table: who each service suits. Both halves must stay as long as each other. */
+/** How many parameters the table has. */
+export const COUNT = GROUPS.reduce((n, g) => n + g.rows.length, 0)
+
+/** The rows the home page shows above its link to the comparison. HONEST there too: as many rows where Invojka is
+ *  behind as rows where it is ahead. */
+export const TEASER = GROUPS.flatMap((g) => g.rows).filter((r) => r.teaser)
+
 export const VERDICT = {
   invojka: {
     title: tr('Invojka vám sedne, když', 'Invojka suits you if'),

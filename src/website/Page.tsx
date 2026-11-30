@@ -1,8 +1,10 @@
-import { Download } from 'lucide-react'
+import { ArrowRight, Download } from 'lucide-react'
 import { useEffect, type ReactNode } from 'react'
 import { Logo, WORDMARK } from '@/ui/Logo'
 import { cn } from '@/ui/primitives'
 import { track } from './analytics'
+import { COUNT, TEASER } from './compareData'
+import { CompareTable } from './CompareTable'
 import { ConsentBanner } from './Consent'
 import { CLOSING, DRIVES, DRIVES_ABOVE, DRIVES_BELOW, FILES, INSTALL, INVOICE_CAPTIONS, STATS } from './content'
 import { Faq } from './Faq'
@@ -38,6 +40,22 @@ export function DownloadLink({ large, inverse, place }: { large?: boolean; inver
         inverse ? 'bg-brand text-brand-fg hover:bg-fg' : 'bg-accent text-accent-fg hover:bg-accent-deep',
         large ? 'h-12 px-6 text-base' : 'h-9 px-4 text-sm leading-label')}>
       <Download aria-hidden="true" className={large ? 'size-5' : 'size-4'} /> {tr('Stáhnout zdarma', "Download for free")}
+    </a>
+  )
+}
+
+/** The comparison section of the home page, in both designs: its words, and the button that leads to the whole table. */
+export const COMPARE_TEASER = {
+  title: tr('Invojka, Fakturoid, nebo iDoklad?', 'Invojka, Fakturoid or iDoklad?'),
+  lead: tr(`Srovnali jsme je v ${COUNT} parametrech a nechali jsme tam i ty, ve kterých Invojka prohrává. Tady jsou čtyři z nich.`,
+    `We compared them on ${COUNT} parameters and kept the ones where Invojka loses. Here are four of them.`),
+}
+
+/** Dark, so it doesn't pass for the accent download button, which stays the page's main action. */
+export function CompareButton() {
+  return (
+    <a href={COMPARE} className={cn('inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-brand px-6 text-base font-medium whitespace-nowrap text-brand-fg transition-colors hover:bg-fg', focus)}>
+      {tr('Zobrazit celé srovnání', 'See the whole comparison')} <ArrowRight aria-hidden="true" className="size-5" />
     </a>
   )
 }
@@ -254,7 +272,19 @@ export function Page() {
           </div>
         </section>
 
-        <section id="otazky" className="scroll-mt-4 bg-tint py-16 sm:py-20">
+        {/* The comparison with the paid services: a few rows of its table and the way to the rest (the owner, 2026-11-30). */}
+        <section className="bg-tint py-16 sm:py-20">
+          <div className={cn(container, 'space-y-8')}>
+            <div className="space-y-3">
+              <h2 className="font-display text-3xl leading-tight font-semibold sm:text-4xl">{COMPARE_TEASER.title}</h2>
+              <p className="max-w-prose text-lg text-fg-muted">{cz(COMPARE_TEASER.lead)}</p>
+            </div>
+            <div className="rounded-2xl bg-surface px-4 py-2 sm:px-6"><CompareTable rows={TEASER} /></div>
+            <CompareButton />
+          </div>
+        </section>
+
+        <section id="otazky" className="scroll-mt-4 py-16 sm:py-20">
           <div className={container}><Faq /></div>
         </section>
 

@@ -10,7 +10,7 @@ const customer: Customer = {
 const previous = {
   ...newInvoice(settings, [], customer, '2026-08-01'),
   number: '20260008', status: 'issued', currency: 'NZD', language: 'en',
-  lines: [{ description: 'PPC management', quantity: 1, unit: '', unitPrice: 1450000, vatRate: 0 }],
+  lines: [{ description: 'Website maintenance', quantity: 1, unit: '', unitPrice: 1550000, vatRate: 0 }],
 } satisfies Invoice
 
 describe('recentCustomerIds', () => {
@@ -82,7 +82,7 @@ describe('newInvoice', () => {
   it("copies the customer's latest invoice", () => {
     const inv = newInvoice(settings, [previous], customer, '2026-09-30')
     expect(inv).toMatchObject({ number: '20260009', currency: 'NZD', language: 'en', customerId: 'c1' })
-    expect(inv.lines[0].description).toBe('PPC management')
+    expect(inv.lines[0].description).toBe('Website maintenance')
   })
   it('goes on after the last number issued elsewhere, until the series restarts', () => {
     const moved = { ...settings, numbering: { ...settings.numbering, pattern: '{YYYY}-{NNNN}', continueFrom: '2026-0041' } }

@@ -8,19 +8,19 @@ const customer = (id: string, recurring?: Customer['recurring']): Customer => ({
   id, name: `Zákazník ${id}`, ic: '', dic: '', address: { street: '', zip: '', city: '', country: '' }, email: '', cc: [], phone: '', web: '',
   contactName: '', reverseCharge: false, note: '', archived: false, recurring,
 })
-const inv = (customerId: string, issueDate: string, status: Invoice['status'] = 'issued', description = 'Správa kampaní za srpen 2026'): Invoice => ({
+const inv = (customerId: string, issueDate: string, status: Invoice['status'] = 'issued', description = 'Správa webu za srpen 2026'): Invoice => ({
   ...newInvoice(settings, [], customer(customerId), issueDate), customerId, status,
   lines: [{ description, quantity: 1, unit: '', unitPrice: 10_000_00, vatRate: 0 }],
 })
 
 describe('months in copied lines', () => {
   it('move Czech, English and numeric months, with the year when it rolls over', () => {
-    expect(shiftMonths('Správa kampaní za srpen 2026', 1)).toBe('Správa kampaní za září 2026')
+    expect(shiftMonths('Správa webu za srpen 2026', 1)).toBe('Správa webu za září 2026')
     expect(shiftMonths('Provoz e-shopu za prosinec 2026', 1)).toBe('Provoz e-shopu za leden 2027')
     expect(shiftMonths('Hosting září–říjen', 1)).toBe('Hosting říjen–listopad')
     expect(shiftMonths('Služby od 1. července do 31. července 2026', 2)).toBe('Služby od 1. září do 31. září 2026')
     expect(shiftMonths('Červenec 2026, červen 2026', 1)).toBe('Srpen 2026, červenec 2026')
-    expect(shiftMonths('Google Ads management, November 2026', 2)).toBe('Google Ads management, January 2027')
+    expect(shiftMonths('Website maintenance, November 2026', 2)).toBe('Website maintenance, January 2027')
     expect(shiftMonths('Období 8/2026 a 12/2026', 1)).toBe('Období 9/2026 a 1/2027')
     expect(shiftMonths('Období 08/2026', 1)).toBe('Období 09/2026')
     expect(shiftMonths('Report 2026-11, faktura ze dne 2026-11-03', 2)).toBe('Report 2027-01, faktura ze dne 2026-11-03')
@@ -39,11 +39,11 @@ describe('months in copied lines', () => {
 
   it('apply when a new invoice copies the customer’s last one, but not from an invoice over a year old', () => {
     const last = inv('a', '2026-09-02')
-    expect(newInvoice(settings, [last], customer('a'), '2026-10-01').lines[0]!.description).toBe('Správa kampaní za září 2026')
+    expect(newInvoice(settings, [last], customer('a'), '2026-10-01').lines[0]!.description).toBe('Správa webu za září 2026')
     const yearAgo = inv('a', '2025-10-02', 'issued', 'Hosting za rok 2025/2026, říjen')
     expect(newInvoice(settings, [yearAgo], customer('a'), '2026-10-01').lines[0]!.description).toBe('Hosting za rok 2025/2026, říjen')
-    const old = inv('a', '2019-12-02', 'issued', 'Reklama za období prosinec 2017 - listopad 2019')
-    expect(newInvoice(settings, [old], customer('a'), '2026-10-01').lines[0]!.description).toBe('Reklama za období prosinec 2017 - listopad 2019')
+    const old = inv('a', '2020-01-02', 'issued', 'Údržba za období leden 2018 - prosinec 2019')
+    expect(newInvoice(settings, [old], customer('a'), '2026-10-01').lines[0]!.description).toBe('Údržba za období leden 2018 - prosinec 2019')
   })
 })
 

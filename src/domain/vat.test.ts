@@ -5,9 +5,9 @@ const l = (unitPrice: number, quantity = 1, vatRate = 21) => ({ unitPrice, quant
 
 describe('computeTotals', () => {
   it('ignores VAT for non-payers', () => {
-    const t = computeTotals([l(1450000, 1, 21)], 'nonPayer')
-    expect(t).toMatchObject({ base: 1450000, vat: 0, total: 1450000 })
-    expect(t.byRate).toEqual([{ rate: 0, base: 1450000, vat: 0, total: 1450000 }])
+    const t = computeTotals([l(1550000, 1, 21)], 'nonPayer')
+    expect(t).toMatchObject({ base: 1550000, vat: 0, total: 1550000 })
+    expect(t.byRate).toEqual([{ rate: 0, base: 1550000, vat: 0, total: 1550000 }])
   })
   it('groups by rate and rounds per rate', () => {
     const t = computeTotals([l(333, 3, 21), l(1000, 1, 12), l(1, 1, 21)], 'payer')

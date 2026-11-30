@@ -21,8 +21,8 @@ export const fixtureCustomersCsv = '﻿' + [
 
 export const fixtureInvoicesCsv = '﻿' + [
   INVOICE_HEADER,
-  '20260003,"Poradenství za září 2026",,Výchozí,"Sokol media, s.r.o.",12345678,CZ12345678,09/06/2026,09/20/2026,,14500.00,Kč,Neuhrazeno a po splatnosti,0.00,20260003,Ne,Neodesláno,Ne',
-  '20260002,"Provoz e-shopu za srpen 2026",,Výchozí,Orion Travel,01234567,CZ01234567,08/13/2026,08/27/2026,08/20/2026,8500.00,Kč,Uhrazeno,8500.00,20260002,Ne,Neodesláno,Ne',
+  '20260003,"Poradenství za září 2026",,Výchozí,"Sokol media, s.r.o.",12345678,CZ12345678,09/06/2026,09/20/2026,,15500.00,Kč,Neuhrazeno a po splatnosti,0.00,20260003,Ne,Neodesláno,Ne',
+  '20260002,"Provoz e-shopu za srpen 2026",,Výchozí,Orion Travel,01234567,CZ01234567,08/13/2026,08/27/2026,08/20/2026,9500.00,Kč,Uhrazeno,9500.00,20260002,Ne,Neodesláno,Ne',
   '20260001,"Tipy a analýzy",,Výchozí,Gama Los a.s.,33333330,CZ699999999,02/16/2026,03/02/2026,03/01/2026,12000.00,Kč,Uhrazeno,12000.00,20260001,Ne,Neodesláno,Ne',
   '20150001,"Website redesign",,Výchozí,Kiwi Studio Ltd,,,03/25/2015,04/08/2015,04/08/2015,1500.00,NZD,Uhrazeno,1500.00,20150001,Ne,Neodesláno,Ne',
   '20140001,"Consulting",,Výchozí,Euro Partner GmbH,,,01/10/2014,01/24/2014,01/20/2014,400.00,EUR,Uhrazeno,400.00,20140001,Ne,Neodesláno,Ne',

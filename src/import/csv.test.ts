@@ -62,8 +62,8 @@ describe('import of the export format (made-up fixture)', () => {
 
   it('keeps totals and payment state', () => {
     const inv = res.invoices.find((i) => i.number === '20260003')!
-    expect(inv).toMatchObject({ issueDate: '2026-09-06', dueDate: '2026-09-20', currency: 'CZK', status: 'issued', recordedTotal: 1450000 })
-    expect(computeTotals(inv.lines, inv.vatMode).total).toBe(1450000)
+    expect(inv).toMatchObject({ issueDate: '2026-09-06', dueDate: '2026-09-20', currency: 'CZK', status: 'issued', recordedTotal: 1550000 })
+    expect(computeTotals(inv.lines, inv.vatMode).total).toBe(1550000)
     const old = res.invoices.find((i) => i.number === '20150001')!
     expect(old).toMatchObject({ status: 'paid', paidDate: '2015-04-08', paidAmount: 150000, currency: 'NZD' })
     expect(new Set(res.invoices.map((i) => i.currency))).toEqual(new Set(['CZK', 'NZD', 'EUR']))

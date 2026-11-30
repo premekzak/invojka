@@ -32,10 +32,10 @@ const CZ_CITIES: [string, string][] = [['Praha', '110 00'], ['Brno', '602 00'], 
   ['Liberec', '460 01'], ['České Budějovice', '370 01'], ['Hradec Králové', '500 02'], ['Pardubice', '530 02'], ['Zlín', '760 01']]
 /** Country pattern, city, postcode, company form, and the name of the first customer there. */
 const FOREIGN: [RegExp, string, string, string, string][] = [
-  [/zéland/i, 'Auckland', '1010', 'Ltd', ''], [/irsk/i, 'Dublin', 'D02', 'Ltd', ''],
-  [/švýcar/i, 'Zürich', '8001', 'AG', ''], [/maďar/i, 'Budapest', '1051', 'Kft.', ''],
-  [/kypr/i, 'Limassol', '3036', 'Ltd', ''], [/sloven/i, 'Bratislava', '811 01', 's.r.o.', ''],
   [/němec|german/i, 'Berlin', '10115', 'GmbH', ''], [/rakous|austri/i, 'Wien', '1010', 'GmbH', ''],
+  [/sloven/i, 'Bratislava', '811 01', 's.r.o.', ''], [/pol/i, 'Warszawa', '00-001', 'sp. z o.o.', ''],
+  [/franc/i, 'Lyon', '69001', 'SARL', ''], [/švýcar|switz/i, 'Zürich', '8001', 'AG', ''],
+  [/brit|kingdom/i, 'London', 'EC1A 1BB', 'Ltd', ''], [/nizozem|nether/i, 'Utrecht', '3511', 'B.V.', ''],
 ]
 const FOREIGN_DEFAULT = ''
 const SERVICES = ['Konzultace', 'Správa webu', 'Grafický návrh', 'Vývoj aplikace', 'Online marketing', 'Analýza dat', 'Copywriting',
@@ -145,12 +145,12 @@ export function anonymize(data: DemoData, seed = 20260930): DemoData {
   // Amounts are invented, independent of the real ones. Each month gets an invented revenue
   // (gentle growth over the years, random variation) that is split across that month's invoices,
   // so neither the amounts nor the chart heights reveal real revenue or how many invoices there were.
-  const TYPICAL: Record<string, number> = { CZK: 18000, EUR: 750, USD: 800, GBP: 650, CHF: 700, NZD: 1300 }
+  const TYPICAL: Record<string, number> = { CZK: 18000, EUR: 750, USD: 800, GBP: 650, CHF: 700, PLN: 3200 }
   const perMonth = new Map<string, number>()
   for (const inv of data.invoices) perMonth.set(inv.issueDate.slice(0, 7), (perMonth.get(inv.issueDate.slice(0, 7)) ?? 0) + 1)
   const monthRevenue = new Map<string, number>()
   for (const m of [...perMonth.keys()].sort()) {
-    const growth = Math.max(0.6, 1 + 0.06 * (Number(m.slice(0, 4)) - 2014))
+    const growth = Math.max(0.6, 1 + 0.06 * (Number(m.slice(0, 4)) - 2015))
     monthRevenue.set(m, 60000 * growth * (0.6 + rand() * 0.8))
   }
   /** Invented net amount for one invoice, in whole units of its currency. */

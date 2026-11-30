@@ -10,7 +10,7 @@ const settings = Settings.parse({
 const inv = {
   ...newInvoice(settings, [], undefined, '2026-09-01'), number: '20260008', variableSymbol: '20260008', dueDate: '2026-09-15', status: 'issued' as const,
   customerSnapshot: { name: 'Acme s.r.o.', ic: '', dic: '', address: { street: '', zip: '', city: '', country: '' } },
-  lines: [{ description: 'x', quantity: 1, unit: '', unitPrice: 1450000, vatRate: 0 }],
+  lines: [{ description: 'x', quantity: 1, unit: '', unitPrice: 1550000, vatRate: 0 }],
 }
 
 describe('e-mails', () => {
@@ -18,7 +18,7 @@ describe('e-mails', () => {
     const { subject, body } = composeEmail(inv, settings, 'reminder', '2026-10-18')
     expect(subject).toBe('Upomínka: faktura 20260008')
     // The amount keeps its no-break spaces, so it never splits across lines in the e-mail.
-    expect(body.replace(/ /g, ' ')).toContain('na 14 500,00 Kč byla splatná 15. 9. 2026, tedy před 33 dny')
+    expect(body.replace(/ /g, ' ')).toContain('na 15 500,00 Kč byla splatná 15. 9. 2026, tedy před 33 dny')
     expect(body).toContain('na účet 19-2000145399/0800 s variabilním symbolem 20260008')
     expect(body).toContain('Jan Testovací')
     expect(composeEmail({ ...inv, language: 'en' }, settings, 'invoice', '2026-10-18').subject).toBe('Invoice 20260008')
@@ -47,7 +47,7 @@ describe('e-mails', () => {
   it('fill any language’s names in any template, so older texts keep working', () => {
     const own = Settings.parse({ ...settings, emailTemplates: { invoice: { en: { subject: '{number} / {castka} / {betrag} / {supplier}', body: 'x' } } } })
     expect(composeEmail({ ...inv, language: 'en' }, own, 'invoice', '2026-10-18').subject.replace(/\u00a0/g, ' '))
-      .toBe('20260008 / CZK 14,500.00 / CZK 14,500.00 / Jan Testovací')
+      .toBe('20260008 / CZK 15,500.00 / CZK 15,500.00 / Jan Testovací')
   })
 
   it('build a mailto link with encoded text and CRLF line breaks', () => {

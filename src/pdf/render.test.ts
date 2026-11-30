@@ -14,7 +14,7 @@ const invoice = {
   ...newInvoice(settings, [], undefined, '2026-09-30'),
   status: 'issued' as const,
   customerSnapshot: { name: 'Šťastný zákazník s.r.o.', ic: '01234567', dic: '', address: { street: 'Řeznická 1', zip: '110 00', city: 'Praha', country: '' } },
-  lines: [{ description: 'Správa PPC kampaní – září', quantity: 1, unit: '', unitPrice: 1450000, vatRate: 0 }],
+  lines: [{ description: 'Správa webu – září', quantity: 1, unit: '', unitPrice: 1550000, vatRate: 0 }],
 }
 
 describe('invoice PDF', () => {
@@ -79,7 +79,7 @@ describe('invoice PDF', () => {
     const proforma = { ...invoice, kind: 'proforma' as const, number: 'Z20260001' }
     expect(await qrFor(proforma, settings)).toMatch(/^data:image\/png;base64,/)
     expect((await renderInvoicePdf(proforma, settings)).size).toBeGreaterThan(5000)
-    const final = { ...invoice, advanceId: 'p1', advanceNumber: 'Z20260001', advanceAmount: 1450000 }
+    const final = { ...invoice, advanceId: 'p1', advanceNumber: 'Z20260001', advanceAmount: 1550000 }
     expect(await qrFor(final, settings)).toBeUndefined()
     expect((await renderInvoicePdf(final, settings)).size).toBeGreaterThan(5000)
   })
@@ -116,7 +116,7 @@ describe('invoice PDF', () => {
   })
 
   it('renders a cash receipt, also for a VAT payer', async () => {
-    const paid = { ...invoice, paymentMethod: 'cash' as const, status: 'paid' as const, paidDate: '2026-10-01', paidAmount: 1450000 }
+    const paid = { ...invoice, paymentMethod: 'cash' as const, status: 'paid' as const, paidDate: '2026-10-01', paidAmount: 1550000 }
     const head = new TextDecoder().decode((await (await renderReceiptPdf(paid, settings)).arrayBuffer()).slice(0, 5))
     expect(head).toBe('%PDF-')
     const payer = { ...paid, vatMode: 'payer' as const, lines: [{ description: 'Konzultace', quantity: 1, unit: '', unitPrice: 100000, vatRate: 21 }] }

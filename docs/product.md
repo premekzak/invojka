@@ -2,7 +2,7 @@
 
 ## What it is
 
-Invojka (called Invoicer until 2026-10-17) is a browser app for **creating and analysing invoices**. It started as a tool for its owner, a Czech freelancer doing PPC and Google Ads work for Czech and New Zealand clients.
+Invojka (called Invoicer until 2026-10-17) is a browser app for **creating and analysing invoices**. It started as a tool for its owner, a Czech freelancer with Czech and foreign clients.
 
 ## Target (set 2026-10-17)
 
@@ -72,7 +72,7 @@ Open idea: keep the app file inside the data folder, so one folder holds everyth
 
 | User | Needs |
 |---|---|
-| The owner (non-payer, CZK and NZD clients) | Fast repeat invoices ("same as last month"), overdue tracking, revenue per month and year, NZD income counted in CZK |
+| The owner (non-payer, clients in CZK and a foreign currency) | Fast repeat invoices ("same as last month"), overdue tracking, revenue per month and year, foreign income counted in CZK |
 | Other freelancers or small companies | VAT payer support (DUZP, VAT summary, reverse charge), their own numbering, English invoices |
 
 ## Browser support
@@ -82,5 +82,5 @@ Chrome and Edge, because folder access needs the File System Access API. Storage
 ## Owner's data
 
 - The owner's real data lives in their own synced folder, never in the repo.
-- The source export (`customers.csv`, `invoices.csv` in the project root) holds about 50 customers and 620 invoices from 2014–2026: 550 in CZK, 69 in NZD and 1 in EUR. **It is real client data, so it's git-ignored.** Tests that read it are skipped when it's missing. `src/import/fixture.ts` is a small made-up export in the same format, which the committed tests use.
+- The source export (`customers.csv`, `invoices.csv` in the project root) holds several hundred invoices over more than ten years, in crowns and two foreign currencies. **It is real client data, so it's git-ignored.** Tests that read it are skipped when it's missing. `src/import/fixture.ts` is a small made-up export in the same format, which the committed tests use.
 

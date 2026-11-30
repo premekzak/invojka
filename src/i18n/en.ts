@@ -514,7 +514,7 @@ const en: Messages = {
     newTitle: 'New invoice', title: 'Invoice {{number}}', notFound: 'Invoice not found.',
     pickCustomer: 'Choose a customer…', pickCustomerFirst: 'First choose who the invoice is for. The lines and notes come right after.', noCustomer: 'No matching customer.',
     recentCustomers: 'Recently invoiced', allCustomers: 'All customers',
-    description: 'Description', descriptionPlaceholder: 'E.g. PPC campaign management, September', qty: 'Qty', unit: 'Unit', unitPrice: 'Unit price', vat: 'VAT',
+    description: 'Description', descriptionPlaceholder: 'E.g. Graphic design, September', qty: 'Qty', unit: 'Unit', unitPrice: 'Unit price', vat: 'VAT',
     addLine: 'Add line', baseAt: 'Base {{rate}} % + VAT', toPay: 'Amount due', note: 'Note',
     vs: 'Payment reference', numberTaken: 'Another invoice already has this number.',
     supplierChanged: 'Your details or bank account have changed since this invoice was issued.',
@@ -545,7 +545,7 @@ const en: Messages = {
     privateNote: 'Note for you only',
     privateNoteHint: 'Not printed on the invoice.',
     tags: 'Tags',
-    tagsHint: 'Separate with commas, e.g. web, campaigns. The invoice list search finds them.',
+    tagsHint: 'Separate with commas, e.g. web, print. The invoice list search finds them.',
     history: 'History',
     event: {
       issued: 'Issued', amended: 'Edited after issuing', sent: 'Sent by e-mail', reminded: 'Reminder', paid: 'Paid', exported: 'Exported for the accountant',

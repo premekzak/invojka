@@ -4,6 +4,10 @@ Newest first. Each entry records what was decided and why, and who decided when 
 
 **When a later decision overrides an earlier one, the earlier entry starts with _Superseded_ and says by what.** Read those only for history; the current state is always in [ui.md](ui.md), [architecture.md](architecture.md) and the other pages. Several changes to the same thing on one day are merged into one entry that describes where it ended up.
 
+## 2026-11-30
+
+- **Examples must not mirror the owner's own invoicing** (the owner, after an audit of the demo, the website, the release and the repository's history: no real name, IČ, address or account was found anywhere, but some examples followed his data). Changed: the description placeholder and the tag hint in the app, the descriptions and amounts in tests and in `src/import/fixture.ts` (one test invoice had a real invoice's number, amount and dates), the countries of the foreign customers in demo mode and in the showcase's history, and the lines of [product.md](product.md) that described his business in figures. When writing an example, a test or a fixture, invent it; don't start from a row of the real export, not even its number, amount, dates, description or country.
+
 ## 2026-11-29
 
 - **Website: no link to the measuring question in the footer, no "nikam se neposílají", a FAQ question that leads to the comparison** (the owner). Without the footer link a visitor cannot change the answer about measuring on the page itself; recorded as his call. → [website.md](website.md#measuring), [website.md](website.md#rules)
@@ -309,7 +313,7 @@ From a tester's feedback (relayed by the owner):
 - _Partly superseded: headings are Bricolage Grotesque (2026-10-17), charts are blue, and navigation pills are the one exception to small corners. Not the same as the 2026-10-17 theme also called Warm paper._ **Warm paper look: cream background, serif headlines (Newsreader), Inter for everything else, small corners (max 6px), no all-caps labels, no shadows; teal and ochre charts.** The owner's choice. The serif is embedded as small woff2 subsets and used only in the UI, not in the PDF. The radius scale is capped in `@theme` so every `rounded-*` class stays subtle. → [ui.md](ui.md)
 - **Exchange rates come from ECB (automatic), ČNB files (uploaded) and manual entry.** The owner allowed external requests as long as no user data is sent, and asked for manual entry. ČNB can't be fetched because of CORS; a proxy was rejected because it routes requests through a third party. → [exchange-rates.md](exchange-rates.md)
 - **Revenue charts on the Home screen, by month (this year vs last) and by year.** The owner asked for them. They're hand-built SVG with no chart library, to keep the single file small and styling fully under control.
-- **Foreign-currency revenue without a rate is excluded, and the UI says so.** A silent zero would under-report the NZD years.
+- **Foreign-currency revenue without a rate is excluded, and the UI says so.** A silent zero would under-report the years with foreign invoices.
 - **Issuing an invoice saves its PDF into the data folder** (`pdf/<year>/<number>.pdf`), so every issued invoice has its document on disk.
 - **PDFs use `@react-pdf/renderer` with embedded Inter TTFs.** They render the same everywhere and can be saved straight into the folder; the browser's print dialog can't do that.
 - **QR Platba only for unpaid CZK invoices.** Czech banking apps expect CZK, and paying a paid invoice makes no sense.

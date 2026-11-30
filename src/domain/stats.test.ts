@@ -15,7 +15,7 @@ describe('revenue stats (made-up export)', () => {
   it('sums CZK months', () => {
     const m = monthlyRevenue(invoices, 2026)
     expect(m.values).toHaveLength(12)
-    expect([m.values[1], m.values[7], m.values[8]]).toEqual([1200000, 850000, 1450000])
+    expect([m.values[1], m.values[7], m.values[8]]).toEqual([1200000, 950000, 1550000])
     expect(m.values.slice(9)).toEqual([0, 0, 0])
   })
 
@@ -40,7 +40,7 @@ describe('revenue stats (made-up export)', () => {
 
   it('gives customers what they paid, and their invoice count', () => {
     const stats = [...customerStats(invoices).values()]
-    expect(sum(stats.map((s) => s.paid))).toBe(850000 + 1200000) // the two paid CZK invoices; EUR and NZD have no rate
+    expect(sum(stats.map((s) => s.paid))).toBe(950000 + 1200000) // the two paid CZK invoices; EUR and NZD have no rate
     expect(sum(stats.map((s) => s.paidCount))).toBe(4)
     // Paid without a rate stays in its own currency instead of adding 0 Kč.
     expect(stats.map((s) => s.paidUnconverted).filter((u) => Object.keys(u).length)).toEqual([{ NZD: 150000 }, { EUR: 40000 }])
@@ -49,11 +49,11 @@ describe('revenue stats (made-up export)', () => {
 
   it('gives Home its figures', () => {
     expect(homeStats(invoices, '2026-10-17')).toEqual({
-      revenue: 3500000, revenueLast: 0, countThisYear: 3, outstanding: 1450000, overdueSum: 1450000, overdueCount: 1,
+      revenue: 3700000, revenueLast: 0, countThisYear: 3, outstanding: 1550000, overdueSum: 1550000, overdueCount: 1,
       missingRate: { count: 2, currencies: ['EUR', 'NZD'] },
     })
     // Before the due date of the open invoice it's outstanding, not overdue.
-    expect(homeStats(invoices, '2026-09-10')).toMatchObject({ outstanding: 1450000, overdueCount: 0 })
+    expect(homeStats(invoices, '2026-09-10')).toMatchObject({ outstanding: 1550000, overdueCount: 0 })
   })
 })
 

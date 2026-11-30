@@ -11,9 +11,9 @@ const gpc075 = (amount: number, code: string, vs: string, name: string, date = '
 
 describe('reading statements', () => {
   it('reads GPC credits and skips debits and reversals', () => {
-    const text = [gpcHeader(), gpc075(1450000, '2', '20260008', 'Acme s.r.o.'), gpc075(99900, '1', '0', 'Nájem'), gpc075(500, '5', '1', 'Storno'), gpc075(25000, '2', '0', 'Bez VS', '000000', '0978')].join('\r\n')
+    const text = [gpcHeader(), gpc075(1550000, '2', '20260008', 'Acme s.r.o.'), gpc075(99900, '1', '0', 'Nájem'), gpc075(500, '5', '1', 'Storno'), gpc075(25000, '2', '0', 'Bez VS', '000000', '0978')].join('\r\n')
     expect(parseGpc(text)).toEqual([
-      { date: '2026-10-05', amount: 1450000, currency: 'CZK', vs: '20260008', name: 'Acme s.r.o.', message: '' },
+      { date: '2026-10-05', amount: 1550000, currency: 'CZK', vs: '20260008', name: 'Acme s.r.o.', message: '' },
       { date: '2026-10-18', amount: 25000, currency: 'EUR', vs: '', name: 'Bez VS', message: '' },
     ])
     expect(parseStatement(text).format).toBe('gpc')
@@ -23,13 +23,13 @@ describe('reading statements', () => {
     const entry = (amt: string, ind: string, inner: string) =>
       `<Ntry><Amt Ccy="CZK">${amt}</Amt><CdtDbtInd>${ind}</CdtDbtInd><BookgDt><Dt>2026-10-06</Dt></BookgDt><NtryDtls><TxDtls>${inner}</TxDtls></NtryDtls></Ntry>`
     const xml = `<?xml version="1.0"?><Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02"><BkToCstmrStmt><Stmt>
-      ${entry('14500.00', 'CRDT', '<Refs><EndToEndId>VS20260008/SS/KS0308</EndToEndId></Refs><RltdPties><Dbtr><Nm>Acme &amp; syn</Nm></Dbtr></RltdPties>')}
+      ${entry('15500.00', 'CRDT', '<Refs><EndToEndId>VS20260008/SS/KS0308</EndToEndId></Refs><RltdPties><Dbtr><Nm>Acme &amp; syn</Nm></Dbtr></RltdPties>')}
       ${entry('100.00', 'CRDT', '<RmtInf><Strd><CdtrRefInf><Ref>0000123</Ref></CdtrRefInf></Strd></RmtInf>')}
       ${entry('50.00', 'CRDT', '<RmtInf><Ustrd>Faktura VS: 777</Ustrd></RmtInf>')}
       ${entry('999.00', 'DBIT', '')}
     </Stmt></BkToCstmrStmt></Document>`
     expect(parseCamt(xml).map((p) => [p.amount, p.vs, p.name, p.date])).toEqual([
-      [1450000, '20260008', 'Acme & syn', '2026-10-06'], [10000, '123', '', '2026-10-06'], [5000, '777', '', '2026-10-06'],
+      [1550000, '20260008', 'Acme & syn', '2026-10-06'], [10000, '123', '', '2026-10-06'], [5000, '777', '', '2026-10-06'],
     ])
     expect(parseStatement(xml).format).toBe('camt')
   })
@@ -37,9 +37,9 @@ describe('reading statements', () => {
   it('finds the columns of a Fio CSV below its summary lines', () => {
     const csv = ['"Výpis č. 10/2026";', '"Počáteční stav";"1 000,00"', '',
       '"ID pohybu";"Datum";"Objem";"Měna";"Protiúčet";"Název protiúčtu";"Kód banky";"KS";"VS";"SS";"Zpráva pro příjemce"',
-      '"1";"05.10.2026";"14 500,00";"CZK";"987654321";"Acme s.r.o.";"0100";"0308";"20260008";"";"Faktura 20260008"',
+      '"1";"05.10.2026";"15 500,00";"CZK";"987654321";"Acme s.r.o.";"0100";"0308";"20260008";"";"Faktura 20260008"',
       '"2";"06.10.2026";"-1 200,00";"CZK";"111";"Nájem";"0800";"";"";"";""'].join('\n')
-    expect(parseCsv(csv)).toEqual([{ date: '2026-10-05', amount: 1450000, currency: 'CZK', vs: '20260008', name: 'Acme s.r.o.', message: 'Faktura 20260008' }])
+    expect(parseCsv(csv)).toEqual([{ date: '2026-10-05', amount: 1550000, currency: 'CZK', vs: '20260008', name: 'Acme s.r.o.', message: 'Faktura 20260008' }])
   })
 
   it('reads other banks’ CSV headers, commas and dates', () => {

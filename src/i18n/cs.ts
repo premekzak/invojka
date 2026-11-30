@@ -526,7 +526,7 @@ const cs = {
     newTitle: 'Nová faktura', title: 'Faktura {{number}}', notFound: 'Faktura nenalezena.',
     pickCustomer: 'Vyberte odběratele…', pickCustomerFirst: 'Nejdřív vyberte, komu fakturujete. Položky a poznámky doplníte hned potom.', noCustomer: 'Žádný odběratel neodpovídá.',
     recentCustomers: 'Naposledy fakturovaní', allCustomers: 'Všichni odběratelé',
-    description: 'Popis', descriptionPlaceholder: 'Např. Správa PPC kampaní za září', qty: 'Množ.', unit: 'Jedn.', unitPrice: 'Cena/jedn.', vat: 'DPH',
+    description: 'Popis', descriptionPlaceholder: 'Např. Grafické práce za září', qty: 'Množ.', unit: 'Jedn.', unitPrice: 'Cena/jedn.', vat: 'DPH',
     addLine: 'Přidat položku', baseAt: 'Základ {{rate}} % + DPH', toPay: 'K úhradě', note: 'Poznámka',
     vs: 'Variabilní symbol', numberTaken: 'Toto číslo už má jiná faktura.',
     supplierChanged: 'Vaše údaje nebo účet se od vystavení změnily.',
@@ -558,7 +558,7 @@ const cs = {
     privateNote: 'Poznámka jen pro vás',
     privateNoteHint: 'Netiskne se na fakturu.',
     tags: 'Štítky',
-    tagsHint: 'Oddělte čárkou, např. web, kampaně. Podle štítků jde hledat v seznamu faktur.',
+    tagsHint: 'Oddělte čárkou, např. web, tisk. Podle štítků jde hledat v seznamu faktur.',
     history: 'Historie',
     event: {
       issued: 'Vystaveno', amended: 'Upraveno po vystavení', sent: 'Odesláno e-mailem', reminded: 'Upomínka', paid: 'Zaplaceno', exported: 'Exportováno pro účetní',

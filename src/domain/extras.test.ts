@@ -10,7 +10,7 @@ const customer = (id: string, patch: Partial<Customer> = {}): Customer => ({
 })
 const inv = (patch: Partial<Invoice> = {}): Invoice => ({
   ...newInvoice(settings, [], customer('a'), '2026-09-01'), status: 'issued', dueDate: '2026-09-15',
-  lines: [{ description: 'Správa kampaní za srpen 2026', quantity: 2, unit: 'h', unitPrice: 1_000_00, vatRate: 21 },
+  lines: [{ description: 'Správa webu za srpen 2026', quantity: 2, unit: 'h', unitPrice: 1_000_00, vatRate: 21 },
     { description: 'Kniha', quantity: 1, unit: '', unitPrice: 500_00, vatRate: 12 }], ...patch,
 })
 
@@ -22,7 +22,7 @@ describe('small helpers', () => {
     expect(copy.id).not.toBe(original.id)
     expect(copy.paidDate).toBeUndefined()
     expect(copy.sentAt).toBeUndefined()
-    expect(copy.lines[0]!.description).toBe('Správa kampaní za září 2026')
+    expect(copy.lines[0]!.description).toBe('Správa webu za září 2026')
   })
 
   it('take a percentage off per VAT rate', () => {

@@ -68,7 +68,7 @@ export const monthsBetween = (from: string, to: string) =>
 const keepCase = (like: string, word: string) => (like[0] === like[0]!.toUpperCase() ? word[0]!.toUpperCase() + word.slice(1) : word)
 
 /**
- * Moves the months a line names by `shift` months, so a copied "Správa kampaní za srpen 2026" becomes "za září 2026"
+ * Moves the months a line names by `shift` months, so a copied "Správa webu za srpen 2026" becomes "za září 2026"
  * on next month's invoice. Understands Czech month names (nominative and genitive, with or without a year), English
  * ones, and "8/2026", "08/2026" or "2026-08". A name without a year moves alone; with one, the year rolls over too.
  */

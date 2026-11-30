@@ -14,7 +14,7 @@ const INVOICE_HEADER = 'Číslo dokladu,Popis,Číslo objednávky,Řada,Název/J
 const MONTHS = ['leden', 'únor', 'březen', 'duben', 'květen', 'červen', 'červenec', 'srpen', 'září', 'říjen', 'listopad', 'prosinec']
 /** Foreign customers: country, currency, CZK per unit (roughly). */
 const FOREIGN: [string, string, number][] = [
-  ['Německo', 'EUR', 25], ['Rakousko', 'EUR', 25], ['Slovensko', 'EUR', 25], ['Irsko', 'EUR', 25], ['Švýcarsko', 'CHF', 26], ['Nový Zéland', 'NZD', 14],
+  ['Německo', 'EUR', 25], ['Rakousko', 'EUR', 25], ['Slovensko', 'EUR', 25], ['Francie', 'EUR', 25], ['Švýcarsko', 'CHF', 26], ['Velká Británie', 'GBP', 29],
 ]
 const CZ_CUSTOMERS = 34
 
